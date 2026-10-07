@@ -1,0 +1,85 @@
+@model CustomerDetailsDto
+@{
+    ViewData["Title"] = "Delete Customer";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-3 border-danger">
+            <div class="card-header bg-danger text-white py-3">
+                <h5 class="card-title fw-bold mb-0">
+                    <i class="bi bi-person-x-fill me-2"></i> Delete Customer: @Model.FullName
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                @if (!Model.CanDelete)
+                {
+                    <div class="alert alert-danger d-flex align-items-start gap-3 mb-4" role="alert">
+                        <i class="bi bi-shield-x fs-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Deletion Blocked by Business Rule</h6>
+                            <p class="mb-0 fs-7">
+                                This customer has <strong>@Model.OrderCount</strong> sales transactions on record (Total: <strong>KES @Model.TotalSpend.ToString("N2")</strong>).
+                                Per SQL Assignment &amp; Business Rules, customer accounts with sales history cannot be deleted to preserve relational and financial integrity.
+                            </p>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        <div>
+                            <strong>Permanent Deletion:</strong> This customer has 0 sales records and will be permanently removed from <code>store.customers</code>.
+                        </div>
+                    </div>
+                }
+
+                <dl class="row mb-4 gy-2">
+                    <dt class="col-sm-4 text-muted">Customer ID:</dt>
+                    <dd class="col-sm-8 fw-semibold">#@Model.CustomerId</dd>
+
+                    <dt class="col-sm-4 text-muted">Full Name:</dt>
+                    <dd class="col-sm-8 fw-bold fs-5 text-dark">@Model.FullName</dd>
+
+                    <dt class="col-sm-4 text-muted">Email Address:</dt>
+                    <dd class="col-sm-8">@Model.Email</dd>
+
+                    <dt class="col-sm-4 text-muted">Phone Number:</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "None" : Model.PhoneNumber)</dd>
+
+                    <dt class="col-sm-4 text-muted">City / County:</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.City) ? "—" : Model.City), @(string.IsNullOrWhiteSpace(Model.County) ? "—" : Model.County)</dd>
+
+                    <dt class="col-sm-4 text-muted">Total Orders:</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge @(Model.OrderCount > 0 ? "bg-danger-subtle text-danger" : "bg-light text-muted border") fw-semibold">
+                            @Model.OrderCount sales transactions
+                        </span>
+                    </dd>
+                </dl>
+
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.CustomerId" />
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Back to Customers</a>
+                        @if (Model.CanDelete)
+                        {
+                            <button type="submit" class="btn btn-danger px-4">
+                                <i class="bi bi-trash-fill me-1"></i> Delete Customer
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-secondary px-4" disabled title="Cannot delete customer with sales history">
+                                <i class="bi bi-lock-fill me-1"></i> Deletion Locked
+                            </button>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

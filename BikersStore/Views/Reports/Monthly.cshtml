@@ -1,0 +1,81 @@
+@model IReadOnlyList<MonthlySalesDto>
+@{
+    ViewData["Title"] = "Monthly Sales Report";
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-calendar-month text-primary me-2"></i> Monthly Sales Trends</h1>
+        <p class="text-muted mb-0">Monthly transaction volumes, items dispatched, and recurring revenue trajectory.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Reports Hub</a>
+        <a asp-action="ExportCsv" asp-route-type="summary" class="btn btn-outline-dark"><i class="bi bi-download"></i> Export CSV</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body p-4">
+        <canvas id="monthlyChart" style="max-height: 280px;"></canvas>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th class="text-center">Transactions</th>
+                    <th class="text-center">Units Sold</th>
+                    <th class="text-end">Revenue (KES)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in Model.OrderByDescending(x => x.Year).ThenByDescending(x => x.Month))
+                {
+                    <tr>
+                        <td class="fw-bold"><i class="bi bi-calendar2-check me-2 text-primary"></i>@m.MonthName</td>
+                        <td class="text-center"><span class="badge bg-light text-dark border">@m.TransactionCount</span></td>
+                        <td class="text-center"><span class="badge bg-primary-subtle text-primary">@m.UnitsSold units</span></td>
+                        <td class="text-end fw-bold text-success">KES @m.TotalRevenue.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const mLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(m => m.MonthName)));
+    const mRevenues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(m => m.TotalRevenue)));
+
+    const mCtx = document.getElementById('monthlyChart').getContext('2d');
+    new Chart(mCtx, {
+        type: 'bar',
+        data: {
+            labels: mLabels,
+            datasets: [{
+                label: 'Monthly Revenue (KES)',
+                data: mRevenues,
+                backgroundColor: '#2563eb',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { callback: v => 'KES ' + v.toLocaleString() },
+                    grid: { color: '#f1f5f9' }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+</script>
+}

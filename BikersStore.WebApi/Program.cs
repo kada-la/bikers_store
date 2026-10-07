@@ -1,4 +1,5 @@
 using DotNetEnv;
+using Scalar.AspNetCore;
 using SalesManagementSystem.Infrastructure;
 using SalesManagementSystem.Application;
 
@@ -12,6 +13,17 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 
 // 3. Register Application Services (Scoped lifetime)
 builder.Services.AddApplicationServices();
+
+// 4. Add CORS services to allow requests from the Blazor WebAssembly client
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowBlazorClient", policy =>
+    {
+        policy.WithOrigins("http://localhost:5108") // Replace with the actual URL of your Blazor WebAssembly client
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -28,6 +40,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi(); // Serve the json document
+    app.MapScalarApiReference();
 }
 else
 {
@@ -47,6 +60,8 @@ else
     });
     app.UseHttpsRedirection();
 }
+
+app.UseCors("AllowBlazorClient");
 
 app.UseAuthorization();
 

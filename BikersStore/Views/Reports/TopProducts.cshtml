@@ -1,0 +1,62 @@
+@model IReadOnlyList<TopSellingProductDto>
+@{
+    ViewData["Title"] = "Top Selling Products";
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-star-fill text-warning me-2"></i> Top-Selling Products</h1>
+        <p class="text-muted mb-0">Best-performing bicycles and accessories ranked by units sold and generated revenue.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Reports Hub</a>
+        <a asp-action="ExportCsv" asp-route-type="topproducts" class="btn btn-outline-dark"><i class="bi bi-download"></i> Export CSV</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th class="text-center">Units Sold</th>
+                    <th class="text-end">Total Revenue (KES)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int rank = 1; }
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>
+                            @if (rank == 1)
+                            {
+                                <span class="badge bg-warning text-dark"><i class="bi bi-trophy-fill me-1"></i> #1</span>
+                            }
+                            else if (rank == 2)
+                            {
+                                <span class="badge bg-secondary text-white">#2</span>
+                            }
+                            else if (rank == 3)
+                            {
+                                <span class="badge bg-bronze text-white" style="background-color: #cd7f32;">#3</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-light text-dark border">#@rank</span>
+                            }
+                        </td>
+                        <td class="fw-bold">@p.ProductName</td>
+                        <td><span class="badge bg-light text-dark border">@p.CategoryName</span></td>
+                        <td class="text-center"><span class="badge bg-primary-subtle text-primary fw-semibold">@p.UnitsSold units</span></td>
+                        <td class="text-end fw-bold text-success">KES @p.TotalRevenue.ToString("N2")</td>
+                    </tr>
+                    rank++;
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

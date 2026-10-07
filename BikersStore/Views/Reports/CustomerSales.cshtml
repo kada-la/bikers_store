@@ -1,0 +1,53 @@
+@model IReadOnlyList<TopCustomerDto>
+@{
+    ViewData["Title"] = "Customer Spend Report";
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-people-fill text-primary me-2"></i> Sales by Customer (Top Spenders)</h1>
+        <p class="text-muted mb-0">Identify high-value customers to prioritize for loyalty rewards and VIP account management.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Reports Hub</a>
+        <a asp-action="ExportCsv" asp-route-type="customers" class="btn btn-outline-dark"><i class="bi bi-download"></i> Export CSV</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Customer Name</th>
+                    <th>Location</th>
+                    <th class="text-center">Transactions</th>
+                    <th class="text-end">Total Spend (KES)</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int rank = 1; }
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td><span class="badge bg-light text-dark border">#@rank</span></td>
+                        <td>
+                            <a asp-controller="Customers" asp-action="Details" asp-route-id="@c.CustomerId" class="fw-bold text-dark text-decoration-none hover-primary">
+                                @c.CustomerName
+                            </a>
+                        </td>
+                        <td class="text-muted">@(string.IsNullOrWhiteSpace(c.City) ? "—" : c.City), @(string.IsNullOrWhiteSpace(c.Country) ? "Kenya" : c.Country)</td>
+                        <td class="text-center"><span class="badge bg-primary-subtle text-primary fw-semibold">@c.TransactionCount orders</span></td>
+                        <td class="text-end fw-bold text-success fs-6">KES @c.TotalSpend.ToString("N2")</td>
+                        <td class="text-end">
+                            <a asp-controller="Customers" asp-action="Details" asp-route-id="@c.CustomerId" class="btn btn-sm btn-outline-primary">Profile</a>
+                        </td>
+                    </tr>
+                    rank++;
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

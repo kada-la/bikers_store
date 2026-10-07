@@ -1,0 +1,78 @@
+﻿@inherits LayoutComponentBase
+
+<header>
+    <!-- Main Top Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm py-2">
+        <div class="container-fluid px-4">
+            <NavLink class="navbar-brand d-flex align-items-center gap-2 fw-bold text-white fs-5" href="dashboard">
+                <div class="brand-icon-box bg-primary text-white rounded-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                    <i class="bi bi-bicycle fs-4"></i>
+                </div>
+                <span>
+                    BikersStore 
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-7 fw-semibold ms-1">Sales DB</span>
+                </span>
+            </NavLink>
+
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNavbar">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-1">
+                    <li class="nav-item">
+                        <NavLink class="nav-link px-3 py-2 rounded-2 text-light" href="dashboard" Match="NavLinkMatch.Prefix">
+                            <i class="bi bi-speedometer2 me-1"></i> Dashboard
+                        </NavLink>
+                    </li>
+                    <li class="nav-item">
+                        <NavLink class="nav-link px-3 py-2 rounded-2 text-light" href="sales">
+                            <i class="bi bi-receipt me-1"></i> Sales
+                        </NavLink>
+                    </li>
+                    <li class="nav-item">
+                        <NavLink class="nav-link px-3 py-2 rounded-2 text-light" href="products">
+                            <i class="bi bi-box-seam me-1"></i> Products
+                        </NavLink>
+                    </li>
+                    <li class="nav-item">
+                        <NavLink class="nav-link px-3 py-2 rounded-2 text-light" href="categories">
+                            <i class="bi bi-tags me-1"></i> Categories
+                        </NavLink>
+                    </li>
+                    <li class="nav-item">
+                        <NavLink class="nav-link px-3 py-2 rounded-2 text-light" href="customers">
+                            <i class="bi bi-people me-1"></i> Customers
+                        </NavLink>
+                    </li>
+                    <li class="nav-item">
+                        <NavLink class="nav-link px-3 py-2 rounded-2 text-light" href="reports">
+                            <i class="bi bi-bar-chart-line me-1"></i> Reports
+                        </NavLink>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2">
+                    <a href="sales/new"
+                       class="btn btn-primary btn-sm px-3 py-2 rounded-pill fw-semibold shadow-sm d-flex align-items-center gap-2">
+                        <i class="bi bi-plus-circle-fill"></i> New Sale
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<!-- Main Container -->
+<main class="container-fluid px-4 py-4 min-vh-100">
+    @Body
+</main>
+
+<!-- Footer -->
+<footer class="footer bg-white border-top py-3 text-muted">
+    <div class="container-fluid px-4 d-flex flex-column flex-sm-row align-items-center justify-content-between text-sm">
+        <span>&copy; 2026 <strong>BikersStore Sales Management System</strong> &bull; CIFOR-ICRAF Internship</span>
+    </div>
+</footer>

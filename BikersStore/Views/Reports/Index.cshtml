@@ -1,0 +1,245 @@
+@model ReportsHubDto
+@{
+    ViewData["Title"] = "Executive Management Reports";
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-bar-chart-line text-primary me-2"></i> Management Reports Hub</h1>
+        <p class="text-muted mb-0">System-driven reporting to support strategic purchasing, regional expansion, and customer loyalty.</p>
+    </div>
+    <div class="dropdown">
+        <button class="btn btn-outline-dark dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-download"></i> Export Data (CSV)
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li><a class="dropdown-item" asp-action="ExportCsv" asp-route-type="summary"><i class="bi bi-file-earmark-spreadsheet me-2"></i> Sales Summary</a></li>
+            <li><a class="dropdown-item" asp-action="ExportCsv" asp-route-type="categories"><i class="bi bi-file-earmark-spreadsheet me-2"></i> Category Revenue</a></li>
+            <li><a class="dropdown-item" asp-action="ExportCsv" asp-route-type="customers"><i class="bi bi-file-earmark-spreadsheet me-2"></i> Top Customers</a></li>
+            <li><a class="dropdown-item" asp-action="ExportCsv" asp-route-type="counties"><i class="bi bi-file-earmark-spreadsheet me-2"></i> County Sales</a></li>
+            <li><a class="dropdown-item" asp-action="ExportCsv" asp-route-type="topproducts"><i class="bi bi-file-earmark-spreadsheet me-2"></i> Top Products</a></li>
+        </ul>
+    </div>
+</div>
+
+<!-- Nav Pills for Fast Module Switch -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body p-2">
+        <ul class="nav nav-pills gap-1">
+            <li class="nav-item">
+                <a class="nav-link active fw-semibold" asp-action="Index"><i class="bi bi-grid me-1"></i> Overview</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-dark fw-semibold" asp-action="Daily"><i class="bi bi-calendar-day me-1"></i> Daily Sales</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-dark fw-semibold" asp-action="Monthly"><i class="bi bi-calendar-month me-1"></i> Monthly Sales</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-dark fw-semibold" asp-action="TopProducts"><i class="bi bi-star me-1"></i> Top Products</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-dark fw-semibold" asp-action="CustomerSales"><i class="bi bi-person-check me-1"></i> Customer Spend</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-dark fw-semibold" asp-action="CategoryRevenue"><i class="bi bi-pie-chart me-1"></i> Category Revenue</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link text-dark fw-semibold" asp-action="CountySales"><i class="bi bi-geo-alt me-1"></i> County Performance</a>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<!-- Key Figures Header Banner -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+            <span class="text-uppercase text-muted fs-7 fw-semibold">Aggregate Gross Revenue</span>
+            <h2 class="fw-bold text-success mt-1 mb-0">KES @Model.TotalRevenue.ToString("N2")</h2>
+            <small class="text-muted mt-2 d-block"><i class="bi bi-check-circle"></i> Computed from all sales transactions</small>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+            <span class="text-uppercase text-muted fs-7 fw-semibold">Total Product Units Dispatched</span>
+            <h2 class="fw-bold text-primary mt-1 mb-0">@Model.TotalUnitsSold units</h2>
+            <small class="text-muted mt-2 d-block"><i class="bi bi-box-seam"></i> Dispatched across all completed orders</small>
+        </div>
+    </div>
+</div>
+
+<!-- Visual Reports Row -->
+<div class="row g-4 mb-4">
+    <!-- Category Revenue Bar Chart -->
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-tags text-primary me-2"></i> Report 1: Revenue by Category
+                </h5>
+                <a asp-action="CategoryRevenue" class="btn btn-sm btn-outline-primary">Details</a>
+            </div>
+            <div class="card-body p-4">
+                <canvas id="categoryBarChart" style="max-height: 280px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Customers Spenders Bar Chart -->
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-people text-success me-2"></i> Report 2: Top Customers by Spend
+                </h5>
+                <a asp-action="CustomerSales" class="btn btn-sm btn-outline-primary">Details</a>
+            </div>
+            <div class="card-body p-4">
+                <canvas id="topCustomersBarChart" style="max-height: 280px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- County Performance & Sales Summary View -->
+<div class="row g-4">
+    <!-- County Performance Table -->
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-geo-alt text-danger me-2"></i> Report 3: Sales by County
+                </h5>
+                <a asp-action="CountySales" class="btn btn-sm btn-outline-primary">Full Report</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>County</th>
+                            <th class="text-center">Orders</th>
+                            <th class="text-end">Total Revenue (KES)</th>
+                            <th class="text-end">Avg Line Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.CountySales)
+                        {
+                            <tr>
+                                <td class="fw-bold">@c.County</td>
+                                <td class="text-center"><span class="badge bg-light text-dark border">@c.TransactionCount</span></td>
+                                <td class="text-end fw-bold text-success">@c.TotalRevenue.ToString("N2")</td>
+                                <td class="text-end text-muted">@c.AvgLineValue.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SQL View store.vw_sales_summary Sample -->
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-table text-info me-2"></i> Sales Summary (<code>store.vw_sales_summary</code>)
+                </h5>
+                <span class="badge bg-light text-secondary border">SQL View</span>
+            </div>
+            <div class="table-responsive" style="max-height: 380px;">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="sticky-top bg-light">
+                        <tr>
+                            <th>Sale #</th>
+                            <th>Customer</th>
+                            <th>Product</th>
+                            <th class="text-center">Qty</th>
+                            <th class="text-end">Amount (KES)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in Model.SalesSummaries.Take(8))
+                        {
+                            <tr>
+                                <td><span class="badge bg-light text-muted border">#@v.SaleId</span></td>
+                                <td class="fw-semibold">@v.CustomerName</td>
+                                <td class="text-muted">@v.ProductName</td>
+                                <td class="text-center">@v.Quantity</td>
+                                <td class="text-end fw-bold text-dark">@((v.TotalSaleAmount ?? 0).ToString("N2"))</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Category Bar Chart
+    const catNames = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.CategoryName)));
+    const catTotals = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.TotalRevenue)));
+
+    const catCtx = document.getElementById('categoryBarChart').getContext('2d');
+    new Chart(catCtx, {
+        type: 'bar',
+        data: {
+            labels: catNames,
+            datasets: [{
+                label: 'Total Revenue (KES)',
+                data: catTotals,
+                backgroundColor: '#0d6efd',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { callback: v => 'KES ' + v.toLocaleString() },
+                    grid: { color: '#f1f5f9' }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Top Customers Bar Chart
+    const custNames = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopCustomers.Select(c => c.CustomerName)));
+    const custTotals = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopCustomers.Select(c => c.TotalSpend)));
+
+    const custCtx = document.getElementById('topCustomersBarChart').getContext('2d');
+    new Chart(custCtx, {
+        type: 'bar',
+        data: {
+            labels: custNames,
+            datasets: [{
+                label: 'Total Spend (KES)',
+                data: custTotals,
+                backgroundColor: '#10b981',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    ticks: { callback: v => 'KES ' + v.toLocaleString() },
+                    grid: { color: '#f1f5f9' }
+                },
+                y: { grid: { display: false } }
+            }
+        }
+    });
+</script>
+}
