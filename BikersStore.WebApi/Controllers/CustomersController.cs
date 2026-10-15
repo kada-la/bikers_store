@@ -21,6 +21,14 @@ public sealed class CustomersController(ICustomerService customerService) : Cont
         return Ok(customers);
     }
 
+    [HttpGet("lookup")]
+    [ProducesResponseType(typeof(IReadOnlyList<CustomerLookupDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CustomerLookupDto>>> GetLookup()
+    {
+        var customers = await customerService.GetLookupAsync();
+        return Ok(customers);
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(CustomerDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

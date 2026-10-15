@@ -2,38 +2,137 @@
 @using SalesManagementSystem.Application.DTOs
 @inject HttpClient Http
 
-<PageTitle>Customer Directory</PageTitle>
+<PageTitle>Customers Directory</PageTitle>
+
 <div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-    <div><h1 class="page-title mb-1"><i class="bi bi-people text-primary me-2"></i> Customer Directory</h1><p class="text-muted mb-0">View registered customers, transaction history, contact information, and regional locations.</p></div>
-    <a href="/customers/new" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> Register Customer</a>
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-people text-primary me-2"></i> Customer Directory</h1>
+        <p class="text-muted mb-0">View registered customers, transaction history, contact information, and regional locations.</p>
+    </div>
+    <div>
+        <a href="/customers/create" class="btn btn-primary d-flex align-items-center gap-2">
+            <i class="bi bi-person-plus"></i> Register Customer
+        </a>
+    </div>
 </div>
-@if (!string.IsNullOrWhiteSpace(errorMessage ?? Error)) { <div class="alert alert-danger" role="alert">@(errorMessage ?? Error)</div> }
-@if (!string.IsNullOrWhiteSpace(Success)) { <div class="alert alert-success" role="status">@Success</div> }
-<div class="card border-0 shadow-sm rounded-3 mb-4"><div class="card-body p-3">
-    <div class="row g-2"><div class="col-12 col-md-9"><div class="input-group"><span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span><input class="form-control border-start-0" @bind="searchTerm" @bind:event="oninput" @onkeydown="HandleKeyDown" placeholder="Search customer by name, email, city, or county..." /></div></div><div class="col-12 col-md-3 text-end d-flex gap-2 justify-content-end"><button class="btn btn-dark btn-sm px-4 w-100" @onclick="LoadCustomers" disabled="@isLoading">Search</button>@if (!string.IsNullOrWhiteSpace(searchTerm)) { <button class="btn btn-outline-secondary btn-sm px-3" @onclick="ClearSearch">Clear</button> }</div></div>
-</div></div>
-<div class="card border-0 shadow-sm rounded-3">
-    @if (isLoading) { <div class="text-center py-5"><span class="spinner-border text-primary" role="status"></span><span class="ms-3 text-muted">Loading customers...</span></div> }
+
+@if (!string.IsNullOrWhiteSpace(errorMessage ?? Error))
+{
+    <div class="alert alert-danger" role="alert">@(errorMessage ?? Error)</div>
+}
+@if (!string.IsNullOrWhiteSpace(Success))
+{
+    <div class="alert alert-success" role="status">@Success</div>
+}
+
+<!-- Search Bar -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body p-3">
+        <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-9">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input class="form-control border-start-0" @bind="searchTerm" @bind:event="oninput" @onkeydown="HandleKeyDown" placeholder="Search customer by name, email, city, or county..." />
+                </div>
+            </div>
+            <div class="col-12 col-md-3 text-end d-flex gap-2 justify-content-end">
+                <button class="btn btn-dark btn-sm px-4 w-100 w-md-auto" @onclick="LoadCustomers" disabled="@isLoading">Search</button>
+                @if (!string.IsNullOrWhiteSpace(searchTerm))
+                {
+                    <button class="btn btn-outline-secondary btn-sm px-3" @onclick="ClearSearch">Clear</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customers Table -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
+    @if (isLoading)
+    {
+        <div class="text-center py-5">
+            <span class="spinner-border text-primary" role="status"></span>
+            <span class="ms-3 text-muted">Loading customers...</span>
+        </div>
+    }
     else
     {
-        <div class="table-responsive"><table class="table table-hover align-middle mb-0">
-            <thead><tr><th>ID</th><th>Customer Name</th><th>Email Address</th><th>Phone</th><th>Location</th><th class="text-center">Orders</th><th class="text-end">Actions</th></tr></thead>
-            <tbody>
-                @if (customers.Count == 0) { <tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-person-x fs-2 d-block mb-2"></i>No customers found.</td></tr> }
-                @foreach (var customer in customers)
-                {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
                     <tr>
-                        <td class="text-muted">#@customer.CustomerId</td>
-                        <td><a href="@($"/customers/details/{customer.CustomerId}")" class="fw-bold text-dark text-decoration-none">@customer.FullName</a></td>
-                        <td><a href="mailto:@customer.Email" class="text-muted text-decoration-none"><i class="bi bi-envelope me-1"></i>@customer.Email</a></td>
-                        <td class="text-muted">@(string.IsNullOrWhiteSpace(customer.PhoneNumber) ? "—" : customer.PhoneNumber)</td>
-                        <td><span class="badge bg-light text-secondary border">@(string.IsNullOrWhiteSpace(customer.City) ? "N/A" : customer.City)@(string.IsNullOrWhiteSpace(customer.County) ? "" : $", {customer.County}")</span></td>
-                        <td class="text-center">@if (customer.TotalOrders > 0) { <span class="badge bg-primary-subtle text-primary">@customer.TotalOrders sales</span> } else { <span class="badge bg-light text-muted border">0 sales</span> }</td>
-                        <td class="text-end"><div class="btn-group btn-group-sm"><a href="@($"/customers/details/{customer.CustomerId}")" class="btn btn-outline-info" title="View"><i class="bi bi-eye"></i></a><a href="@($"/customers/edit/{customer.CustomerId}")" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a><a href="@($"/customers/delete/{customer.CustomerId}")" class="btn btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a></div></td>
+                        <th>ID</th>
+                        <th>Customer Name</th>
+                        <th>Email Address</th>
+                        <th>Phone</th>
+                        <th>Location</th>
+                        <th class="text-center">Orders</th>
+                        <th class="text-end">Actions</th>
                     </tr>
-                }
-            </tbody>
-        </table></div>
+                </thead>
+                <tbody>
+                    @if (customers.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-person-x fs-2 d-block mb-2"></i>
+                                No customers found.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var customer in customers)
+                        {
+                            <tr>
+                                <td class="text-muted">#@customer.CustomerId</td>
+                                <td>
+                                    <a href="@($"/customers/details/{customer.CustomerId}")" class="fw-bold text-dark text-decoration-none hover-primary">
+                                        @customer.FullName
+                                    </a>
+                                </td>
+                                <td>
+                                    <a href="mailto:@customer.Email" class="text-muted text-decoration-none">
+                                        <i class="bi bi-envelope me-1"></i>@customer.Email
+                                    </a>
+                                </td>
+                                <td class="text-muted">
+                                    @(string.IsNullOrWhiteSpace(customer.PhoneNumber) ? "—" : customer.PhoneNumber)
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-secondary border">
+                                        @(string.IsNullOrWhiteSpace(customer.City) ? "N/A" : customer.City)@(string.IsNullOrWhiteSpace(customer.County) ? "" : $", {customer.County}")
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    @if (customer.TotalOrders > 0)
+                                    {
+                                        <span class="badge bg-primary-subtle text-primary fw-semibold">@customer.TotalOrders sales</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-muted border">0 sales</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="@($"/customers/details/{customer.CustomerId}")" class="btn btn-outline-info" title="View Customer Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="@($"/customers/edit/{customer.CustomerId}")" class="btn btn-outline-secondary" title="Edit Customer">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="@($"/customers/delete/{customer.CustomerId}")" class="btn btn-outline-danger" title="Delete Customer">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
     }
 </div>
 
@@ -42,12 +141,23 @@
     private string? searchTerm;
     private string? errorMessage;
     private bool isLoading = true;
+
     [SupplyParameterFromQuery] public string? Success { get; set; }
     [SupplyParameterFromQuery] public string? Error { get; set; }
 
     protected override async Task OnInitializedAsync() => await LoadCustomers();
-    private async Task HandleKeyDown(KeyboardEventArgs args) { if (args.Key == "Enter") await LoadCustomers(); }
-    private async Task ClearSearch() { searchTerm = null; await LoadCustomers(); }
+
+    private async Task HandleKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+            await LoadCustomers();
+    }
+
+    private async Task ClearSearch()
+    {
+        searchTerm = null;
+        await LoadCustomers();
+    }
 
     private async Task LoadCustomers()
     {
@@ -57,10 +167,20 @@
         {
             var endpoint = string.IsNullOrWhiteSpace(searchTerm) ? "api/customers" : $"api/customers?searchTerm={Uri.EscapeDataString(searchTerm)}";
             using var response = await Http.GetAsync(endpoint);
-            if (!response.IsSuccessStatusCode) { errorMessage = await BikersStore.Client.Services.ApiErrorMessage.ReadAsync(response); return; }
+            if (!response.IsSuccessStatusCode)
+            {
+                errorMessage = await BikersStore.Client.Services.ApiErrorMessage.ReadAsync(response);
+                return;
+            }
             customers = await response.Content.ReadFromJsonAsync<List<CustomerListDto>>() ?? [];
         }
-        catch (HttpRequestException ex) { errorMessage = $"Could not load customers: {ex.Message}"; }
-        finally { isLoading = false; }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Could not load customers: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
     }
 }
