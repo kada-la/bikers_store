@@ -30,7 +30,7 @@
 <EditForm Model="formModel" OnValidSubmit="HandleValidSubmit">
     <DataAnnotationsValidator />
     
-    <div class="row g-4">
+    <div class="row g-4 mb-4 pb-2">
         <!-- Customer & Order Meta Card -->
         <div class="col-12 col-lg-4">
             <div class="card border-0 shadow-sm rounded-3 mb-4">
@@ -166,147 +166,6 @@
 </EditForm>
 
 @code {
-    @* private SaleCreateDto saleModel = new();
-    private List<CustomerOption> availableCustomers = new();
-    private List<ProductOption> availableProducts = new();
-    private bool isSubmitting = false;
-    private string? errorMessage;
-
-    protected override async Task OnInitializedAsync()
-    {
-        // TODO: Replace mock fetching with your actual API/Service calls
-        // availableCustomers = await CustomerService.GetCustomersAsync();
-        // availableProducts = await ProductService.GetProductsAsync();
-        
-        LoadMockData();
-
-        // Initialize with 1 default line row
-        AddLineRow();
-    }
-
-    private void AddLineRow()
-    {
-        saleModel.Items.Add(new SaleItemCreateDto());
-    }
-
-    private void RemoveLineRow(SaleItemCreateDto item)
-    {
-        if (saleModel.Items.Count > 1)
-        {
-            saleModel.Items.Remove(item);
-        }
-        else
-        {
-            errorMessage = "A sale must have at least one product line item.";
-        }
-    }
-
-    private void OnProductSelected(SaleItemCreateDto item, ChangeEventArgs e)
-    {
-        if (int.TryParse(e.Value?.ToString(), out int productId))
-        {
-            item.ProductId = productId;
-            var product = availableProducts.FirstOrDefault(p => p.ProductId == productId);
-            if (product != null)
-            {
-                item.UnitPrice = product.Price;
-            }
-        }
-        else
-        {
-            item.ProductId = null;
-            item.UnitPrice = 0;
-        }
-    }
-
-    private ProductOption? GetSelectedProduct(int? productId)
-    {
-        return availableProducts.FirstOrDefault(p => p.ProductId == productId);
-    }
-
-    private decimal GrandTotal => saleModel.Items.Sum(i => i.UnitPrice * i.Quantity);
-
-    private async Task HandleValidSubmit()
-    {
-        if (!saleModel.Items.Any(i => i.ProductId.HasValue && i.ProductId > 0))
-        {
-            errorMessage = "Please select at least one valid product before saving.";
-            return;
-        }
-
-        isSubmitting = true;
-        errorMessage = null;
-
-        try
-        {
-            // TODO: Replace with your actual service API call
-            // await SaleService.CreateSaleAsync(saleModel);
-            
-            await Task.Delay(1000); // Simulate network call
-            Navigation.NavigateTo("/sales");
-        }
-        catch (Exception ex)
-        {
-            errorMessage = $"Failed to save sale: {ex.Message}";
-        }
-        finally
-        {
-            isSubmitting = false;
-        }
-    }
-
-    // --- Supporting DTOs / ViewModel Classes ---
-    public class SaleCreateDto
-    {
-        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Please select a customer.")]
-        public int? CustomerId { get; set; }
-
-        [System.ComponentModel.DataAnnotations.Required]
-        public DateTime SaleDate { get; set; } = DateTime.Now;
-
-        public List<SaleItemCreateDto> Items { get; set; } = new();
-    }
-
-    public class SaleItemCreateDto
-    {
-        public int? ProductId { get; set; }
-        public decimal UnitPrice { get; set; }
-        public int Quantity { get; set; } = 1;
-    }
-
-    public class CustomerOption
-    {
-        public int CustomerId { get; set; }
-        public string FullName { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-    }
-
-    public class ProductOption
-    {
-        public int ProductId { get; set; }
-        public string ProductName { get; set; } = string.Empty;
-        public decimal Price { get; set; }
-        public int StockQuantity { get; set; }
-    }
-
-    private void LoadMockData()
-    {
-        availableCustomers = new List<CustomerOption>
-        {
-            new() { CustomerId = 1, FullName = "Sarah Achieng", Email = "sarah@example.com" },
-            new() { CustomerId = 2, FullName = "Emma Watson", Email = "emma@example.com" },
-            new() { CustomerId = 3, FullName = "Grace Moraa", Email = "grace@example.com" }
-        };
-
-        availableProducts = new List<ProductOption>
-        {
-            new() { ProductId = 101, ProductName = "Aero Stream Helmet", Price = 4720.00m, StockQuantity = 15 },
-            new() { ProductId = 102, ProductName = "Titanium U-Lock", Price = 8470.00m, StockQuantity = 8 },
-            new() { ProductId = 103, ProductName = "MudSlinger Fender Set", Price = 1160.00m, StockQuantity = 3 },
-            new() { ProductId = 104, ProductName = "Lumen Ultra LED Set", Price = 3225.00m, StockQuantity = 25 }
-        };
-    } *@
-
     private SaleFormModel formModel = new();
     private IReadOnlyList<CustomerLookupDto> availableCustomers = new List<CustomerLookupDto>();
     private IReadOnlyList<ProductLookupDto> availableProducts = new List<ProductLookupDto>();
@@ -389,6 +248,20 @@
 
             if (response.IsSuccessStatusCode)
             {
+                try
+                {
+                    var created = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+                    if (created.TryGetProperty("id", out var idProp) && idProp.TryGetInt32(out int id))
+                    {
+                        Navigation.NavigateTo($"/sales/details/{id}");
+                        return;
+                    }
+                }
+                catch
+                {
+                    // Fallback to sales list
+                }
+
                 Navigation.NavigateTo("/sales");
                 return;
             }

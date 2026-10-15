@@ -17,7 +17,7 @@
 </div>
 
 <!-- Sales Transactions Table -->
-<div class="card border-0 shadow-sm rounded-3">
+<div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
@@ -32,7 +32,26 @@
                 </tr>
             </thead>
             <tbody>
-                @if (sales != null && sales.Any())
+                @if (sales == null)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading sales transactions...</span>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else if (!sales.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-cart-x fs-2 d-block mb-2"></i>
+                            No sales transactions recorded yet.
+                        </td>
+                    </tr>
+                }
+                else
                 {
                     @foreach (var s in sales)
                     {
@@ -73,20 +92,6 @@
                             </td>
                         </tr>
                     }
-                }
-                else
-                {
-                    <tr>
-                        @* <td colspan="7" class="text-center py-5 text-muted">
-                            <i class="bi bi-cart-x fs-2 d-block mb-2"></i>
-                            No sales transactions found.
-                        </td> *@
-                        <td colspan="7" class="text-center py-5">
-                            <div class="spinner-border text-primary" role="status">
-                                <span class="visually-hidden">Loading sales transactions...</span>
-                            </div>
-                        </td>
-                    </tr>
                 }
             </tbody>
         </table>
