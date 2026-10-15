@@ -3,7 +3,7 @@
     ViewData["Title"] = "Deactivate Product";
 }
 
-<div class="row justify-content-center">
+<div class="row justify-content-center mb-4 pb-2">
     <div class="col-12 col-lg-8">
         <div class="card border-0 shadow-sm rounded-3 border-danger">
             <div class="card-header bg-danger text-white py-3">
@@ -28,6 +28,9 @@
 
                     <dt class="col-sm-4 text-muted">Category:</dt>
                     <dd class="col-sm-8"><span class="badge bg-light text-dark border">@Model.CategoryName</span></dd>
+
+                    <dt class="col-sm-4 text-muted">Supplier:</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.SupplierName) ? "Not assigned" : Model.SupplierName)</dd>
 
                     <dt class="col-sm-4 text-muted">Unit Price:</dt>
                     <dd class="col-sm-8 fw-bold text-success">KES @Model.Price.ToString("N2")</dd>

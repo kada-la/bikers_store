@@ -10,11 +10,16 @@ public class ProductsController : Controller
 {
     private readonly IProductService _productService;
     private readonly ICategoryService _categoryService;
+    private readonly ISupplierService _supplierService;
 
-    public ProductsController(IProductService productService, ICategoryService categoryService)
+    public ProductsController(
+        IProductService productService,
+        ICategoryService categoryService,
+        ISupplierService supplierService)
     {
         _productService = productService ?? throw new ArgumentNullException(nameof(productService));
         _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
+        _supplierService = supplierService ?? throw new ArgumentNullException(nameof(supplierService));
     }
 
     public async Task<IActionResult> Index(string? searchTerm, int? categoryId, bool includeInactive = true)
@@ -44,7 +49,8 @@ public class ProductsController : Controller
     {
         var model = new ProductCreateDto
         {
-            AvailableCategories = await _categoryService.GetActiveLookupAsync()
+            AvailableCategories = await _categoryService.GetActiveLookupAsync(),
+            AvailableSuppliers = await _supplierService.GetLookupAsync()
         };
         return View(model);
     }
@@ -56,6 +62,7 @@ public class ProductsController : Controller
         if (!ModelState.IsValid)
         {
             model.AvailableCategories = await _categoryService.GetActiveLookupAsync();
+            model.AvailableSuppliers = await _supplierService.GetLookupAsync();
             return View(model);
         }
 
@@ -64,6 +71,7 @@ public class ProductsController : Controller
         {
             ModelState.AddModelError(string.Empty, result.ErrorMessage!);
             model.AvailableCategories = await _categoryService.GetActiveLookupAsync();
+            model.AvailableSuppliers = await _supplierService.GetLookupAsync();
             return View(model);
         }
 
@@ -90,6 +98,7 @@ public class ProductsController : Controller
         if (!ModelState.IsValid)
         {
             model.AvailableCategories = await _categoryService.GetActiveLookupAsync();
+            model.AvailableSuppliers = await _supplierService.GetLookupAsync();
             return View(model);
         }
 
@@ -98,6 +107,7 @@ public class ProductsController : Controller
         {
             ModelState.AddModelError(string.Empty, result.ErrorMessage!);
             model.AvailableCategories = await _categoryService.GetActiveLookupAsync();
+            model.AvailableSuppliers = await _supplierService.GetLookupAsync();
             return View(model);
         }
 

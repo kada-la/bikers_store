@@ -10,7 +10,7 @@
         <h1 class="page-title mb-1"><i class="bi bi-box-seam text-primary me-2"></i> Products Catalog</h1>
         <p class="text-muted mb-0">Browse inventory, pricing, stock levels, and supplier assignments.</p>
     </div>
-    <a href="/products/new" class="btn btn-primary d-flex align-items-center gap-2"><i class="bi bi-plus-circle"></i> Add Product</a>
+    <a href="/products/create" class="btn btn-primary d-flex align-items-center gap-2"><i class="bi bi-plus-circle"></i> Add Product</a>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(errorMessage))
@@ -54,7 +54,7 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm rounded-3">
+<div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
     @if (isLoading)
     {
         <div class="d-flex justify-content-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading products...</span></div></div>
@@ -76,7 +76,7 @@
                                 <td>@if (!string.IsNullOrWhiteSpace(product.SupplierName)){<a href="@($"/suppliers/details/{Uri.EscapeDataString(product.SupplierId ?? string.Empty)}")" class="text-decoration-none">@product.SupplierName</a>}else{<span class="text-muted">Not assigned</span>}</td>
                                 <td class="text-end fw-bold">KES @product.Price.ToString("N2")</td>
                                 <td class="text-center">@if(product.StockQuantity > 10){<span class="badge bg-success-subtle text-success">@product.StockQuantity in stock</span>}else if(product.StockQuantity > 0){<span class="badge bg-warning-subtle text-warning">Low: @product.StockQuantity</span>}else{<span class="badge bg-danger-subtle text-danger">Out of Stock</span>}</td>
-                                <td class="text-center">@if(product.IsActive){<span class="badge badge-active">Active</span>}else{<span class="badge badge-inactive">Inactive</span>}</td>
+                                <td class="text-center">@if(product.IsActive){<span class="badge badge-active px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i> Active</span>}else{<span class="badge badge-inactive px-2 py-1"><i class="bi bi-slash-circle me-1"></i> Inactive</span>}</td>
                                 <td class="text-end"><div class="btn-group btn-group-sm">
                                     <a href="@($"/products/details/{product.ProductId}")" class="btn btn-outline-info" title="View"><i class="bi bi-eye"></i></a>
                                     <a href="@($"/products/edit/{product.ProductId}")" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>

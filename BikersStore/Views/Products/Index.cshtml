@@ -56,7 +56,7 @@
 </div>
 
 <!-- Products Table -->
-<div class="card border-0 shadow-sm rounded-3">
+<div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
@@ -64,6 +64,7 @@
                     <th>ID</th>
                     <th>Product Name</th>
                     <th>Category</th>
+                    <th>Supplier</th>
                     <th class="text-end">Price (KES)</th>
                     <th class="text-center">Stock</th>
                     <th class="text-center">Status</th>
@@ -88,6 +89,16 @@
                             </td>
                             <td>
                                 <span class="badge bg-light text-dark border">@p.CategoryName</span>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(p.SupplierName))
+                                {
+                                    <span class="text-dark">@p.SupplierName</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Not assigned</span>
+                                }
                             </td>
                             <td class="text-end fw-bold text-dark">
                                 KES @p.Price.ToString("N2")
@@ -147,7 +158,7 @@
                 else
                 {
                     <tr>
-                        <td colspan="7" class="text-center py-5 text-muted">
+                        <td colspan="8" class="text-center py-5 text-muted">
                             <i class="bi bi-box-arrow-in-down fs-2 d-block mb-2"></i>
                             No products found matching the criteria.
                         </td>
