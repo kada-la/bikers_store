@@ -44,6 +44,18 @@ body {
   font-size: 0.7rem;
 }
 
+/* Navigation pill active state */
+.navbar-dark .navbar-nav .nav-link.active {
+  background-color: #0d6efd !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+.navbar-dark .navbar-nav .nav-link:not(.active):hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff !important;
+}
+
 /* Card Styling */
 .card {
   border: 1px solid #e2e8f0;
