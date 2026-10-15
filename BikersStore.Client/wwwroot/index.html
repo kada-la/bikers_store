@@ -52,36 +52,76 @@
         // Daily Sales Line Chart
         const ctxDaily = document.getElementById('dailySalesChart');
         if (ctxDaily) {
-            new Chart(ctxDaily, {
+            if (window._dailySalesChartInstance) {
+                window._dailySalesChartInstance.destroy();
+            }
+            window._dailySalesChartInstance = new Chart(ctxDaily, {
                 type: 'line',
                 data: {
-                    labels: dailyLabels,
+                    labels: dailyLabels && dailyLabels.length > 0 ? dailyLabels : ['No Data'],
                     datasets: [{
                         label: 'Revenue (KES)',
-                        data: dailyData,
+                        data: dailyData && dailyData.length > 0 ? dailyData : [0],
                         borderColor: '#0d6efd',
-                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                        backgroundColor: 'rgba(13, 110, 253, 0.08)',
+                        borderWidth: 2.5,
                         fill: true,
-                        tension: 0.35
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#0d6efd'
                     }]
                 },
-                options: { responsive: true, maintainAspectRatio: false }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function (value) { return 'KES ' + Number(value).toLocaleString(); }
+                            },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
             });
         }
 
         // Category Revenue Donut Chart
         const ctxCat = document.getElementById('categoryDonutChart');
         if (ctxCat) {
-            new Chart(ctxCat, {
+            if (window._categoryDonutChartInstance) {
+                window._categoryDonutChartInstance.destroy();
+            }
+            window._categoryDonutChartInstance = new Chart(ctxCat, {
                 type: 'doughnut',
                 data: {
-                    labels: categoryLabels,
+                    labels: categoryLabels && categoryLabels.length > 0 ? categoryLabels : ['None'],
                     datasets: [{
-                        data: categoryData,
-                        backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#0dcaf0', '#6c757d']
+                        data: categoryData && categoryData.length > 0 ? categoryData : [1],
+                        backgroundColor: [
+                            '#0d6efd', '#10b981', '#f59e0b', '#6366f1', '#ec4899', '#8b5cf6'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
                     }]
                 },
-                options: { responsive: true, maintainAspectRatio: false }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 12, padding: 15 }
+                        }
+                    }
+                }
             });
         }
     };

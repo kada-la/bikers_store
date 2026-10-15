@@ -95,4 +95,4 @@ public class ProductDetailsDto
 }
 
 public record ProductLookupDto(int ProductId, string ProductName, decimal Price, int StockQuantity, string CategoryName, string? SupplierName = null);
-public record TopSellingProductDto(int ProductId, string ProductName, string CategoryName, int UnitsSold, decimal TotalRevenue);
+public record TopSellingProductDto(int ProductId, string ProductName, string CategoryName, int UnitsSold, decimal TotalRevenue, string? SupplierId = null, string? SupplierName = null);

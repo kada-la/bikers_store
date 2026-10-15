@@ -82,17 +82,28 @@ public class ReportRepository : IReportRepository
         var items = await _context.SaleItems
             .Include(si => si.Product)
                 .ThenInclude(p => p.Category)
+            .Include(si => si.Product)
+                .ThenInclude(p => p.Supplier)
             .AsNoTracking()
             .ToListAsync();
 
         var grouped = items
-            .GroupBy(si => new { si.ProductId, ProductName = si.Product?.ProductName ?? $"Product #{si.ProductId}", CategoryName = si.Product?.Category?.CategoryName ?? "General" })
+            .GroupBy(si => new
+            {
+                si.ProductId,
+                ProductName = si.Product?.ProductName ?? $"Product #{si.ProductId}",
+                CategoryName = si.Product?.Category?.CategoryName ?? "General",
+                SupplierId = si.Product?.SupplierId,
+                SupplierName = si.Product?.Supplier?.SupplierName
+            })
             .Select(g => new TopSellingProductDto(
                 g.Key.ProductId,
                 g.Key.ProductName,
                 g.Key.CategoryName,
                 g.Sum(si => si.Quantity),
-                g.Sum(si => si.TotalAmount ?? (si.Quantity * si.UnitPrice))
+                g.Sum(si => si.TotalAmount ?? (si.Quantity * si.UnitPrice)),
+                g.Key.SupplierId,
+                g.Key.SupplierName
             ))
             .OrderByDescending(x => x.UnitsSold)
             .Take(top)

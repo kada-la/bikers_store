@@ -40,6 +40,10 @@ body {
   font-size: 0.75rem;
 }
 
+.fs-8 {
+  font-size: 0.7rem;
+}
+
 /* Card Styling */
 .card {
   border: 1px solid #e2e8f0;
