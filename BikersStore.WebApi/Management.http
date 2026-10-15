@@ -1,0 +1,99 @@
+@baseUrl = http://localhost:5048
+
+### List categories
+GET {{baseUrl}}/api/categories?includeInactive=true
+
+### Search categories
+GET {{baseUrl}}/api/categories?searchTerm=road&includeInactive=false
+
+### Get category by ID
+GET {{baseUrl}}/api/categories/1
+
+### Create category
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+
+{
+  "categoryName": "Road Bikes",
+  "description": "Bicycles designed for road use",
+  "isActive": true
+}
+
+### Update category
+PUT {{baseUrl}}/api/categories/1
+Content-Type: application/json
+
+{
+  "categoryId": 1,
+  "categoryName": "Road Bikes",
+  "description": "Bicycles designed for road use",
+  "isActive": true
+}
+
+### Deactivate category (soft delete)
+DELETE {{baseUrl}}/api/categories/1
+
+### Reactivate category
+POST {{baseUrl}}/api/categories/1/reactivate
+
+### List customers
+GET {{baseUrl}}/api/customers
+
+### Search customers
+GET {{baseUrl}}/api/customers?searchTerm=nairobi
+
+### Get customer details
+GET {{baseUrl}}/api/customers/1
+
+### Get customer for editing
+GET {{baseUrl}}/api/customers/1/edit
+
+### Create customer
+POST {{baseUrl}}/api/customers
+Content-Type: application/json
+
+{
+  "firstName": "Jane",
+  "lastName": "Doe",
+  "email": "jane.doe@example.com",
+  "phoneNumber": "0712345678",
+  "city": "Nairobi",
+  "county": "Nairobi",
+  "country": "Kenya"
+}
+
+### Update customer
+PUT {{baseUrl}}/api/customers/1
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "firstName": "Jane",
+  "lastName": "Doe",
+  "email": "jane.doe@example.com",
+  "phoneNumber": "0712345678",
+  "city": "Nairobi",
+  "county": "Nairobi",
+  "country": "Kenya"
+}
+
+### Delete customer (only allowed without sales history)
+DELETE {{baseUrl}}/api/customers/1
+
+### Get reports hub data
+GET {{baseUrl}}/api/reports
+
+### Export sales summary CSV
+GET {{baseUrl}}/api/reports/export/summary
+
+### Export category revenue CSV
+GET {{baseUrl}}/api/reports/export/categories
+
+### Export top customers CSV
+GET {{baseUrl}}/api/reports/export/customers
+
+### Export county sales CSV
+GET {{baseUrl}}/api/reports/export/counties
+
+### Export top products CSV
+GET {{baseUrl}}/api/reports/export/topproducts

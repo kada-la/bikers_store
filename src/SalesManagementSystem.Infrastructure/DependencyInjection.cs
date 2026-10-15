@@ -1,3 +1,4 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -26,7 +27,8 @@ public static class DependencyInjection
         services.Configure<SalesManagementSystem.Application.Common.Unit4Settings>(
             configuration.GetSection(SalesManagementSystem.Application.Common.Unit4Settings.SectionName));
 
-        services.AddHttpClient<IUnit4SupplierClient, SalesManagementSystem.Infrastructure.ExternalServices.Unit4SupplierClient>();
+        services.AddHttpClient<IUnit4SupplierClient, SalesManagementSystem.Infrastructure.ExternalServices.Unit4SupplierClient>(client =>
+            client.Timeout = TimeSpan.FromSeconds(30));
 
         return services;
     }

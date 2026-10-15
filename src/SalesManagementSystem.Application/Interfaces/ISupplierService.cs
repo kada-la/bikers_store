@@ -8,9 +8,9 @@ namespace SalesManagementSystem.Application.Interfaces;
 
 public interface ISupplierService
 {
-    Task<IReadOnlyList<SupplierListDto>> GetAllAsync(bool liveErp = false, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<SupplierListDto>>> GetAllAsync(bool liveErp = false, int offset = 0, int limit = 50, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<SupplierListDto>> SearchAsync(string searchTerm, CancellationToken cancellationToken = default);
-    Task<SupplierDetailsDto?> GetByIdAsync(string supplierId, bool fromErp = false, CancellationToken cancellationToken = default);
+    Task<Result<SupplierDetailsDto?>> GetByIdAsync(string supplierId, bool fromErp = false, CancellationToken cancellationToken = default);
     Task<Result<SupplierDetailsDto>> CreateAsync(CreateSupplierDto dto, CancellationToken cancellationToken = default);
     Task<Result> UpdateAsync(string supplierId, UpdateSupplierDto dto, CancellationToken cancellationToken = default);
     Task<Result> CloseAsync(string supplierId, CancellationToken cancellationToken = default);

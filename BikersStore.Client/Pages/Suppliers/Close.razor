@@ -1,0 +1,63 @@
+@page "/suppliers/close/{Id}"
+@using SalesManagementSystem.Application.DTOs
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Close Supplier</PageTitle>
+<div class="row justify-content-center"><div class="col-12 col-lg-8">
+    @if(!string.IsNullOrWhiteSpace(errorMessage)){<div class="alert alert-danger" role="alert">@errorMessage</div>}
+    @if(isLoading){<div class="d-flex justify-content-center py-5"><div class="spinner-border text-danger" role="status"><span class="visually-hidden">Loading supplier...</span></div></div>}
+    else if(supplier == null){<div class="alert alert-warning">Supplier not found. <a href="/suppliers" class="alert-link">Back to Suppliers</a>.</div>}
+    else
+    {
+        <div class="card border-0 shadow-sm rounded-3 border-danger">
+            <div class="card-header bg-danger text-white py-3"><h5 class="card-title fw-bold mb-0"><i class="bi bi-exclamation-triangle-fill me-2"></i> Confirm Supplier Close</h5></div>
+            <div class="card-body p-4">
+                <div class="alert alert-warning"><strong>Close supplier?</strong> This sends a close request to Unit4 and marks the local supplier as closed.</div>
+                <dl class="row mb-4 gy-2"><dt class="col-sm-4 text-muted">Supplier ID</dt><dd class="col-sm-8 fw-semibold">@supplier.SupplierId</dd><dt class="col-sm-4 text-muted">Supplier Name</dt><dd class="col-sm-8 fw-bold">@supplier.SupplierName</dd><dt class="col-sm-4 text-muted">Email</dt><dd class="col-sm-8">@(supplier.Email ?? "—")</dd></dl>
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top"><a href="@($"/suppliers/details/{Uri.EscapeDataString(Id)}")" class="btn btn-outline-secondary">Cancel</a><button class="btn btn-danger" @onclick="CloseSupplier" disabled="@isSaving">@if(isSaving){<span class="spinner-border spinner-border-sm me-2"></span>}<i class="bi bi-slash-circle me-1"></i>Close Supplier</button></div>
+            </div>
+        </div>
+    }
+</div></div>
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+    private SupplierDetailsDto? supplier;
+    private bool isLoading = true;
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        try
+        {
+            using var response = await Http.GetAsync($"api/suppliers/{Uri.EscapeDataString(Id)}");
+            if(!response.IsSuccessStatusCode)
+            {
+                if(response.StatusCode != System.Net.HttpStatusCode.NotFound)
+                    errorMessage = await BikersStore.Client.Services.ApiErrorMessage.ReadAsync(response);
+                return;
+            }
+            supplier = await response.Content.ReadFromJsonAsync<SupplierDetailsDto>();
+        }
+        catch(HttpRequestException ex){errorMessage = $"Could not load supplier: {ex.Message}";}
+        finally{isLoading = false;}
+    }
+
+    private async Task CloseSupplier()
+    {
+        isSaving = true;
+        errorMessage = null;
+        try
+        {
+            using var response = await Http.DeleteAsync($"api/suppliers/{Uri.EscapeDataString(Id)}");
+            if(!response.IsSuccessStatusCode){errorMessage = await BikersStore.Client.Services.ApiErrorMessage.ReadAsync(response);return;}
+            Navigation.NavigateTo("/suppliers");
+        }
+        catch(HttpRequestException ex){errorMessage = $"Could not close supplier: {ex.Message}";}
+        finally{isSaving = false;}
+    }
+}

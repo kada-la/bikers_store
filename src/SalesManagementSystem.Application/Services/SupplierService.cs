@@ -23,45 +23,36 @@ public class SupplierService : ISupplierService
         _unit4Client = unit4Client ?? throw new ArgumentNullException(nameof(unit4Client));
     }
 
-    public async Task<IReadOnlyList<SupplierListDto>> GetAllAsync(bool liveErp = false, CancellationToken cancellationToken = default)
+    public async Task<Result<IReadOnlyList<SupplierListDto>>> GetAllAsync(bool liveErp = false, int offset = 0, int limit = 50, CancellationToken cancellationToken = default)
     {
         if (liveErp)
         {
-            var erpResult = await _unit4Client.SearchSuppliersAsync(cancellationToken: cancellationToken);
-            if (erpResult.IsSuccess && erpResult.Value != null)
+            var erpResult = await _unit4Client.SearchSuppliersAsync(offset: offset, limit: limit, cancellationToken: cancellationToken);
+            if (erpResult.IsFailure)
             {
-                return erpResult.Value.Select(s => new SupplierListDto
-                {
-                    SupplierId = s.SupplierId ?? string.Empty,
-                    SupplierName = s.Name ?? string.Empty,
-                    Status = s.Status ?? "N",
-                    Email = s.Email,
-                    PhoneNumber = s.Telephone,
-                    City = s.City,
-                    Country = s.CountryCode,
-                    LastSyncedAtUtc = DateTime.UtcNow
-                }).OrderBy(s => s.SupplierName).ToList();
+                return Result<IReadOnlyList<SupplierListDto>>.Failure(erpResult.ErrorMessage!, erpResult.ErrorCode);
             }
+
+            var liveSuppliers = erpResult.Value.Select(MapSupplierListDto)
+                .OrderBy(s => s.SupplierName)
+                .ToList();
+            return Result.Success<IReadOnlyList<SupplierListDto>>(liveSuppliers);
         }
 
         var localSuppliers = await _unitOfWork.Suppliers.GetAllAsync();
-        return localSuppliers.Select(s => new SupplierListDto
-        {
-            SupplierId = s.SupplierId,
-            SupplierName = s.SupplierName,
-            Status = s.Status,
-            Email = s.Email,
-            PhoneNumber = s.PhoneNumber,
-            City = s.City,
-            Country = s.Country,
-            LastSyncedAtUtc = s.LastSyncedAtUtc
-        }).OrderBy(s => s.SupplierName).ToList();
+        var suppliers = localSuppliers.Select(MapSupplierListDto)
+            .OrderBy(s => s.SupplierName)
+            .ToList();
+        return Result.Success<IReadOnlyList<SupplierListDto>>(suppliers);
     }
 
     public async Task<IReadOnlyList<SupplierListDto>> SearchAsync(string searchTerm, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(searchTerm))
-            return await GetAllAsync(false, cancellationToken);
+        {
+            var allSuppliers = await GetAllAsync(false, cancellationToken: cancellationToken);
+            return allSuppliers.Value;
+        }
 
         var suppliers = await _unitOfWork.Suppliers.SearchSuppliersAsync(searchTerm.Trim());
         return suppliers.Select(s => new SupplierListDto
@@ -77,54 +68,60 @@ public class SupplierService : ISupplierService
         }).OrderBy(s => s.SupplierName).ToList();
     }
 
-    public async Task<SupplierDetailsDto?> GetByIdAsync(string supplierId, bool fromErp = false, CancellationToken cancellationToken = default)
+    public async Task<Result<SupplierDetailsDto?>> GetByIdAsync(string supplierId, bool fromErp = false, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(supplierId)) return null;
-
-        if (fromErp)
-        {
-            var erpResult = await _unit4Client.GetSupplierAsync(supplierId, null, cancellationToken);
-            if (erpResult.IsSuccess && erpResult.Value != null)
-            {
-                var s = erpResult.Value;
-                return new SupplierDetailsDto
-                {
-                    SupplierId = s.SupplierId ?? supplierId,
-                    SupplierName = s.Name ?? string.Empty,
-                    Status = s.Status ?? "N",
-                    Email = s.Email,
-                    PhoneNumber = s.Telephone,
-                    Address = s.Address,
-                    City = s.City,
-                    PostalCode = s.PostalCode,
-                    Country = s.CountryCode,
-                    CreatedAtUtc = DateTime.UtcNow,
-                    UpdatedAtUtc = DateTime.UtcNow,
-                    LastSyncedAtUtc = DateTime.UtcNow,
-                    IsLiveFromErp = true
-                };
-            }
-        }
+        if (string.IsNullOrWhiteSpace(supplierId))
+            return Result.Success<SupplierDetailsDto?>(null);
 
         var local = await _unitOfWork.Suppliers.GetByIdAsync(supplierId);
-        if (local == null) return null;
-
-        return new SupplierDetailsDto
+        if (local != null && !fromErp)
         {
-            SupplierId = local.SupplierId,
-            SupplierName = local.SupplierName,
-            Status = local.Status,
-            Email = local.Email,
-            PhoneNumber = local.PhoneNumber,
-            Address = local.Address,
-            City = local.City,
-            PostalCode = local.PostalCode,
-            Country = local.Country,
-            CreatedAtUtc = local.CreatedAtUtc,
-            UpdatedAtUtc = local.UpdatedAtUtc,
-            LastSyncedAtUtc = local.LastSyncedAtUtc,
-            IsLiveFromErp = false
-        };
+            return Result.Success<SupplierDetailsDto?>(MapSupplierDetailsDto(local, false));
+        }
+
+        var erpResult = await _unit4Client.GetSupplierAsync(supplierId, cancellationToken: cancellationToken);
+        if (erpResult.IsFailure)
+        {
+            return Result<SupplierDetailsDto?>.Failure(erpResult.ErrorMessage!, erpResult.ErrorCode);
+        }
+
+        var erpSupplier = erpResult.Value;
+        var supplierName = erpSupplier.Name ?? erpSupplier.SupplierName;
+        if (string.IsNullOrWhiteSpace(supplierName))
+        {
+            return Result.Failure<SupplierDetailsDto?>("Unit4 ERP returned a supplier without a name.");
+        }
+
+        var returnedId = string.IsNullOrWhiteSpace(erpSupplier.SupplierId)
+            ? supplierId
+            : erpSupplier.SupplierId;
+        var now = DateTime.UtcNow;
+        local ??= await _unitOfWork.Suppliers.GetByIdAsync(returnedId);
+
+        if (local == null)
+        {
+            local = new Supplier
+            {
+                SupplierId = returnedId,
+                CreatedAtUtc = now
+            };
+            await _unitOfWork.Suppliers.AddAsync(local);
+        }
+
+        local.SupplierName = supplierName;
+        local.Status = erpSupplier.Status ?? local.Status;
+        local.Email = erpSupplier.Email;
+        local.PhoneNumber = erpSupplier.Telephone;
+        local.Address = erpSupplier.Address;
+        local.City = erpSupplier.City;
+        local.PostalCode = erpSupplier.PostalCode;
+        local.Country = erpSupplier.CountryCode;
+        local.UpdatedAtUtc = now;
+        local.LastSyncedAtUtc = now;
+
+        await _unitOfWork.CompleteAsync(cancellationToken);
+
+        return Result.Success<SupplierDetailsDto?>(MapSupplierDetailsDto(local, true));
     }
 
     public async Task<Result<SupplierDetailsDto>> CreateAsync(CreateSupplierDto dto, CancellationToken cancellationToken = default)
@@ -132,53 +129,64 @@ public class SupplierService : ISupplierService
         if (dto == null)
             return Result.Failure<SupplierDetailsDto>("Invalid supplier data.");
 
-        var id = dto.SupplierId.Trim();
-        var exists = await _unitOfWork.Suppliers.ExistsAsync(id);
-        if (exists)
-            return Result.Failure<SupplierDetailsDto>($"A supplier with ID '{id}' already exists locally.");
+        var supplierName = dto.SupplierName.Trim();
+        var aliasName = string.IsNullOrWhiteSpace(dto.AliasName)
+            ? supplierName[..Math.Min(supplierName.Length, 10)]
+            : dto.AliasName.Trim();
 
         // 1. Build Unit4 DTO payload
         var unit4Payload = new Unit4SupplierDto
         {
-            SupplierId = id,
-            SupplierName = dto.SupplierName.Trim(),
-            AliasName = !string.IsNullOrWhiteSpace(dto.AliasName) ? dto.AliasName.Trim() : dto.SupplierName.Trim(),
-            ExternalReference = !string.IsNullOrWhiteSpace(dto.ExternalReference) ? dto.ExternalReference.Trim() : id,
+            SupplierName = supplierName,
+            AliasName = aliasName,
+            ExternalReference = string.IsNullOrWhiteSpace(dto.ExternalReference)
+                ? $"BIKERS-{Guid.NewGuid():N}"
+                : dto.ExternalReference.Trim(),
             SupplierGroupId = !string.IsNullOrWhiteSpace(dto.SupplierGroupId) ? dto.SupplierGroupId.Trim() : "10",
             Status = "N",
-            Email = dto.Email?.Trim(),
-            Telephone = dto.PhoneNumber?.Trim(),
-            Address = dto.Address?.Trim(),
-            City = dto.City?.Trim(),
-            PostalCode = dto.PostalCode?.Trim(),
             CountryCode = "KE",
-            Currency = dto.Currency?.Trim() ?? "KES",
-            PaymentTerms = dto.PaymentTerms?.Trim() ?? "30"
+            ContactPoints = BuildContactPoints(dto),
+            Invoice = new Unit4SupplierInvoiceDto
+            {
+                CurrencyCode = dto.Currency?.Trim() ?? "KES",
+                PaymentTermsId = dto.PaymentTerms?.Trim() ?? "30"
+            }
         };
 
         // 2. Post to Unit4 ERP
-        DateTime? lastSynced = null;
         var erpResult = await _unit4Client.CreateSupplierAsync(unit4Payload, cancellationToken);
-        if (erpResult.IsSuccess)
+        if (erpResult.IsFailure)
         {
-            lastSynced = DateTime.UtcNow;
+            return Result<SupplierDetailsDto>.Failure(erpResult.ErrorMessage!, erpResult.ErrorCode);
         }
 
-        // 3. Persist local shadow record in Bikers Store database
+        var createdSupplier = erpResult.Value;
+        if (string.IsNullOrWhiteSpace(createdSupplier.SupplierId))
+        {
+            return Result.Failure<SupplierDetailsDto>("Unit4 ERP created the supplier but did not return its supplier ID.");
+        }
+
+        var id = createdSupplier.SupplierId.Trim();
+        if (await _unitOfWork.Suppliers.ExistsAsync(id))
+        {
+            return Result.Failure<SupplierDetailsDto>($"Unit4 ERP returned supplier ID '{id}', which already exists locally.");
+        }
+
+        var now = DateTime.UtcNow;
         var localSupplier = new Supplier
         {
             SupplierId = id,
-            SupplierName = dto.SupplierName.Trim(),
-            Status = "N",
-            Email = dto.Email?.Trim(),
-            PhoneNumber = dto.PhoneNumber?.Trim(),
-            Address = dto.Address?.Trim(),
-            City = dto.City?.Trim(),
-            PostalCode = dto.PostalCode?.Trim(),
-            Country = dto.Country?.Trim(),
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow,
-            LastSyncedAtUtc = lastSynced
+            SupplierName = createdSupplier.Name ?? createdSupplier.SupplierName ?? dto.SupplierName.Trim(),
+            Status = createdSupplier.Status ?? "N",
+            Email = createdSupplier.Email ?? dto.Email?.Trim(),
+            PhoneNumber = createdSupplier.Telephone ?? dto.PhoneNumber?.Trim(),
+            Address = createdSupplier.Address ?? dto.Address?.Trim(),
+            City = createdSupplier.City ?? dto.City?.Trim(),
+            PostalCode = createdSupplier.PostalCode ?? dto.PostalCode?.Trim(),
+            Country = createdSupplier.CountryCode ?? dto.Country?.Trim(),
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+            LastSyncedAtUtc = now
         };
 
         await _unitOfWork.Suppliers.AddAsync(localSupplier);
@@ -198,7 +206,7 @@ public class SupplierService : ISupplierService
             CreatedAtUtc = localSupplier.CreatedAtUtc,
             UpdatedAtUtc = localSupplier.UpdatedAtUtc,
             LastSyncedAtUtc = localSupplier.LastSyncedAtUtc,
-            IsLiveFromErp = erpResult.IsSuccess
+            IsLiveFromErp = true
         };
 
         return Result.Success(details);
@@ -256,5 +264,80 @@ public class SupplierService : ISupplierService
             .OrderBy(s => s.SupplierName)
             .Select(s => new SupplierLookupDto(s.SupplierId, s.SupplierName, s.City, s.IsActive))
             .ToList();
+    }
+
+    private static SupplierListDto MapSupplierListDto(Unit4SupplierDto supplier) => new()
+    {
+        SupplierId = supplier.SupplierId ?? string.Empty,
+        SupplierName = supplier.Name ?? string.Empty,
+        Status = supplier.Status ?? "N",
+        Email = supplier.Email,
+        PhoneNumber = supplier.Telephone,
+        City = supplier.City,
+        Country = supplier.CountryCode,
+        LastSyncedAtUtc = DateTime.UtcNow
+    };
+
+    private static SupplierListDto MapSupplierListDto(Supplier supplier) => new()
+    {
+        SupplierId = supplier.SupplierId,
+        SupplierName = supplier.SupplierName,
+        Status = supplier.Status,
+        Email = supplier.Email,
+        PhoneNumber = supplier.PhoneNumber,
+        City = supplier.City,
+        Country = supplier.Country,
+        LastSyncedAtUtc = supplier.LastSyncedAtUtc
+    };
+
+    private static SupplierDetailsDto MapSupplierDetailsDto(Supplier supplier, bool isLiveFromErp) => new()
+    {
+        SupplierId = supplier.SupplierId,
+        SupplierName = supplier.SupplierName,
+        Status = supplier.Status,
+        Email = supplier.Email,
+        PhoneNumber = supplier.PhoneNumber,
+        Address = supplier.Address,
+        City = supplier.City,
+        PostalCode = supplier.PostalCode,
+        Country = supplier.Country,
+        CreatedAtUtc = supplier.CreatedAtUtc,
+        UpdatedAtUtc = supplier.UpdatedAtUtc,
+        LastSyncedAtUtc = supplier.LastSyncedAtUtc,
+        IsLiveFromErp = isLiveFromErp
+    };
+
+    private static List<Unit4SupplierContactPointDto>? BuildContactPoints(CreateSupplierDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Email)
+            && string.IsNullOrWhiteSpace(dto.PhoneNumber)
+            && string.IsNullOrWhiteSpace(dto.Address)
+            && string.IsNullOrWhiteSpace(dto.City)
+            && string.IsNullOrWhiteSpace(dto.PostalCode))
+        {
+            return null;
+        }
+
+        return new List<Unit4SupplierContactPointDto>
+        {
+            new()
+            {
+                Address = new Unit4SupplierAddressDto
+                {
+                    CountryCode = "KE",
+                    Place = dto.City?.Trim(),
+                    Postcode = dto.PostalCode?.Trim(),
+                    StreetAddress = dto.Address?.Trim()
+                },
+                AdditionalContactInfo = new Unit4SupplierAdditionalContactInfoDto
+                {
+                    Email = dto.Email?.Trim()
+                },
+                PhoneNumbers = new Unit4SupplierPhoneNumbersDto
+                {
+                    Telephone1 = dto.PhoneNumber?.Trim()
+                }
+            }
+        };
     }
 }

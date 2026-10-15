@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -24,13 +25,28 @@ public class SuppliersController : ControllerBase
     /// Gets all suppliers.
     /// </summary>
     /// <param name="liveErp">If true, queries live supplier objects from Unit4 ERP.</param>
+    /// <param name="offset">Live ERP result offset.</param>
+    /// <param name="limit">Maximum number of live ERP results (1–100).</param>
     /// <param name="cancellationToken"></param>
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<SupplierListDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAll([FromQuery] bool liveErp = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] bool liveErp = false,
+        [FromQuery, Range(0, int.MaxValue)] int offset = 0,
+        [FromQuery, Range(1, 100)] int limit = 50,
+        CancellationToken cancellationToken = default)
     {
-        var suppliers = await _supplierService.GetAllAsync(liveErp, cancellationToken);
-        return Ok(suppliers);
+        var result = await _supplierService.GetAllAsync(liveErp, offset, limit, cancellationToken);
+        if (result.IsFailure)
+        {
+            var statusCode = GetUpstreamFailureStatusCode(result);
+            return StatusCode(statusCode, Problem(
+                statusCode: statusCode,
+                title: "Supplier list request to Unit4 ERP failed.",
+                detail: result.ErrorMessage));
+        }
+
+        return Ok(result.Value);
     }
 
     /// <summary>
@@ -59,18 +75,30 @@ public class SuppliersController : ControllerBase
     /// Gets detailed information for a specific supplier.
     /// </summary>
     /// <param name="id">Supplier ID</param>
-    /// <param name="fromErp">If true, queries live master data from Unit4 ERP.</param>
+    /// <param name="fromErp">If true, refreshes the local supplier from Unit4 ERP even when it is already stored locally.</param>
     /// <param name="cancellationToken"></param>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(SupplierDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(string id, [FromQuery] bool fromErp = false, CancellationToken cancellationToken = default)
     {
-        var supplier = await _supplierService.GetByIdAsync(id, fromErp, cancellationToken);
-        if (supplier == null)
+        var result = await _supplierService.GetByIdAsync(id, fromErp, cancellationToken);
+        if (result.IsFailure)
+        {
+            if (result.ErrorCode == "not_found")
+                return NotFound(new { message = result.ErrorMessage });
+
+            var statusCode = GetUpstreamFailureStatusCode(result);
+            return StatusCode(statusCode, Problem(
+                statusCode: statusCode,
+                title: "Supplier request to Unit4 ERP failed.",
+                detail: result.ErrorMessage));
+        }
+
+        if (result.Value == null)
             return NotFound(new { message = $"Supplier with ID '{id}' was not found." });
 
-        return Ok(supplier);
+        return Ok(result.Value);
     }
 
     /// <summary>
@@ -87,7 +115,11 @@ public class SuppliersController : ControllerBase
         var result = await _supplierService.CreateAsync(dto, cancellationToken);
         if (result.IsFailure)
         {
-            return BadRequest(new { message = result.ErrorMessage });
+            var statusCode = GetUpstreamFailureStatusCode(result);
+            return StatusCode(statusCode, Problem(
+                statusCode: statusCode,
+                title: "Supplier creation in Unit4 ERP failed.",
+                detail: result.ErrorMessage));
         }
 
         return CreatedAtAction(nameof(GetById), new { id = result.Value.SupplierId }, result.Value);
@@ -130,4 +162,12 @@ public class SuppliersController : ControllerBase
 
         return NoContent();
     }
+
+    private static int GetUpstreamFailureStatusCode(SalesManagementSystem.Domain.Common.Result result) =>
+        result.ErrorCode switch
+        {
+            "timeout" => StatusCodes.Status504GatewayTimeout,
+            "422" => StatusCodes.Status422UnprocessableEntity,
+            _ => StatusCodes.Status502BadGateway
+        };
 }

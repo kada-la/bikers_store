@@ -70,7 +70,14 @@ public class Unit4SupplierClient : IUnit4SupplierClient
 
     private string GetCompanyId(string? overrideCompanyId = null)
     {
-        return !string.IsNullOrWhiteSpace(overrideCompanyId) ? overrideCompanyId : _settings.Client;
+        if (!string.IsNullOrWhiteSpace(overrideCompanyId))
+        {
+            return overrideCompanyId;
+        }
+
+        return !string.IsNullOrWhiteSpace(_settings.CompanyId)
+            ? _settings.CompanyId
+            : _settings.Client;
     }
 
     public async Task<Result<Unit4SupplierDto>> CreateSupplierAsync(Unit4SupplierDto dto, CancellationToken cancellationToken = default)
@@ -83,16 +90,14 @@ public class Unit4SupplierClient : IUnit4SupplierClient
                 dto.CompanyId = companyId;
             }
 
-            var requestUrl = string.IsNullOrWhiteSpace(companyId)
-                ? "v1/suppliers"
-                : $"v1/suppliers?companyId={Uri.EscapeDataString(companyId)}";
+            const string requestUrl = "v1/suppliers";
 
             var jsonContent = new StringContent(
                 JsonSerializer.Serialize(dto, _jsonOptions),
                 Encoding.UTF8,
                 "application/json");
 
-            _logger.LogInformation("Sending POST request to Unit4 ERP: {Url} for supplier '{SupplierId}'", requestUrl, dto.SupplierId);
+            _logger.LogInformation("Sending POST request to Unit4 ERP: {Url} for supplier '{SupplierName}'", requestUrl, dto.SupplierName);
             var response = await _httpClient.PostAsync(requestUrl, jsonContent, cancellationToken);
             var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 
@@ -103,11 +108,22 @@ public class Unit4SupplierClient : IUnit4SupplierClient
             }
 
             _logger.LogWarning("Unit4 ERP CreateSupplier failed with status {StatusCode}: {ResponseBody}", response.StatusCode, responseBody);
-            return Result.Failure<Unit4SupplierDto>($"Unit4 ERP returned {(int)response.StatusCode} ({response.StatusCode}): {responseBody}");
+            return Result<Unit4SupplierDto>.Failure(
+                $"Unit4 ERP returned {(int)response.StatusCode} ({response.StatusCode}): {responseBody}",
+                ((int)response.StatusCode).ToString());
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogWarning(ex, "Timed out calling Unit4 ERP CreateSupplier for '{SupplierName}'", dto.SupplierName);
+            return Result<Unit4SupplierDto>.Failure("Unit4 ERP supplier creation request timed out.", "timeout");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Exception while calling Unit4 ERP CreateSupplier for '{SupplierId}'", dto?.SupplierId);
+            _logger.LogError(ex, "Exception while calling Unit4 ERP CreateSupplier for '{SupplierName}'", dto.SupplierName);
             return Result.Failure<Unit4SupplierDto>($"Failed to connect to Unit4 ERP: {ex.Message}");
         }
     }
@@ -135,10 +151,21 @@ public class Unit4SupplierClient : IUnit4SupplierClient
 
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
-                return Result.Failure<Unit4SupplierDto>($"Supplier '{supplierId}' not found in Unit4 ERP.");
+                return Result<Unit4SupplierDto>.Failure($"Supplier '{supplierId}' not found in Unit4 ERP.", "not_found");
             }
 
-            return Result.Failure<Unit4SupplierDto>($"Unit4 ERP error {(int)response.StatusCode}: {responseBody}");
+            return Result<Unit4SupplierDto>.Failure(
+                $"Unit4 ERP error {(int)response.StatusCode}: {responseBody}",
+                ((int)response.StatusCode).ToString());
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogWarning(ex, "Timed out calling Unit4 ERP GetSupplier for '{SupplierId}'", supplierId);
+            return Result<Unit4SupplierDto>.Failure("Unit4 ERP supplier lookup request timed out.", "timeout");
         }
         catch (Exception ex)
         {
@@ -166,6 +193,15 @@ public class Unit4SupplierClient : IUnit4SupplierClient
             }
 
             return Result.Failure($"Unit4 ERP close failed with status {(int)response.StatusCode}: {responseBody}");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogWarning(ex, "Timed out calling Unit4 ERP SearchSuppliers");
+            return Result<IReadOnlyList<Unit4SupplierDto>>.Failure("Unit4 ERP supplier list request timed out.", "timeout");
         }
         catch (Exception ex)
         {
@@ -207,7 +243,18 @@ public class Unit4SupplierClient : IUnit4SupplierClient
                 return Result.Success<IReadOnlyList<Unit4SupplierDto>>(list);
             }
 
-            return Result.Failure<IReadOnlyList<Unit4SupplierDto>>($"Unit4 ERP search error {(int)response.StatusCode}: {responseBody}");
+            return Result<IReadOnlyList<Unit4SupplierDto>>.Failure(
+                $"Unit4 ERP search error {(int)response.StatusCode}: {responseBody}",
+                ((int)response.StatusCode).ToString());
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogWarning(ex, "Timed out calling Unit4 ERP SearchSuppliers");
+            return Result<IReadOnlyList<Unit4SupplierDto>>.Failure("Unit4 ERP supplier list request timed out.", "timeout");
         }
         catch (Exception ex)
         {
