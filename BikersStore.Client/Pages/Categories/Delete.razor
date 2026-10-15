@@ -5,10 +5,17 @@
 
 <PageTitle>Deactivate Category</PageTitle>
 @if (!string.IsNullOrWhiteSpace(errorMessage)) { <div class="alert alert-danger" role="alert">@errorMessage</div> }
-@if (isLoading) { <div class="text-center py-5"><span class="spinner-border text-primary"></span></div> }
-else if (category is not null)
+@if (isLoading)
 {
-    <div class="row justify-content-center">
+    <div class="d-flex justify-content-center py-5"><div class="spinner-border text-danger" role="status"><span class="visually-hidden">Loading category...</span></div></div>
+}
+else if (category == null)
+{
+    <div class="alert alert-warning">Category not found. <a href="/categories" class="alert-link">Back to Categories</a>.</div>
+}
+else
+{
+    <div class="row justify-content-center mb-4 pb-2">
         <div class="col-12 col-md-8 col-lg-6">
             <div class="card border-0 shadow-sm rounded-3 border-danger">
                 <div class="card-header bg-danger text-white py-3">
@@ -27,8 +34,8 @@ else if (category is not null)
                     <div class="d-flex justify-content-between align-items-center pt-3 border-top">
                         <a href="/categories" class="btn btn-outline-secondary">Back to Categories</a>
                         <button class="btn btn-danger px-4" @onclick="Deactivate" disabled="@isSaving">
-                            @if (isSaving) { <span class="spinner-border spinner-border-sm me-2"></span> }
-                            <i class="bi bi-trash-fill me-1"></i> Confirm Deactivation
+                            @if (isSaving) { <span class="spinner-border spinner-border-sm me-2"></span><span>Deactivating...</span> }
+                            else { <i class="bi bi-trash-fill me-1"></i><span>Confirm Deactivation</span> }
                         </button>
                     </div>
                 </div>

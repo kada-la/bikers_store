@@ -23,6 +23,14 @@ public sealed class CategoriesController(ICategoryService categoryService) : Con
         return Ok(categories);
     }
 
+    [HttpGet("lookup")]
+    [ProducesResponseType(typeof(IReadOnlyList<CategoryLookupDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CategoryLookupDto>>> GetLookup()
+    {
+        var lookup = await categoryService.GetActiveLookupAsync();
+        return Ok(lookup);
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(CategoryEditDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
