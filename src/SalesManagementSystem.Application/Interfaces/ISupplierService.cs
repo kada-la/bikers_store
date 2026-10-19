@@ -15,4 +15,6 @@ public interface ISupplierService
     Task<Result> UpdateAsync(string supplierId, UpdateSupplierDto dto, CancellationToken cancellationToken = default);
     Task<Result> CloseAsync(string supplierId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<SupplierLookupDto>> GetLookupAsync(CancellationToken cancellationToken = default);
+    Task<Result> AssignProductAsync(string supplierId, int productId, CancellationToken cancellationToken = default);
+    Task<Result> UnassignProductAsync(string supplierId, int productId, CancellationToken cancellationToken = default);
 }

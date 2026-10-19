@@ -266,6 +266,38 @@ public class SupplierService : ISupplierService
             .ToList();
     }
 
+    public async Task<Result> AssignProductAsync(string supplierId, int productId, CancellationToken cancellationToken = default)
+    {
+        var supplier = await _unitOfWork.Suppliers.GetByIdAsync(supplierId);
+        if (supplier == null)
+            return Result.Failure($"Supplier '{supplierId}' not found.");
+
+        var product = await _unitOfWork.Products.GetByIdAsync(productId);
+        if (product == null)
+            return Result.Failure($"Product #{productId} not found.");
+
+        product.SupplierId = supplierId;
+        _unitOfWork.Products.Update(product);
+        await _unitOfWork.CompleteAsync(cancellationToken);
+        return Result.Success();
+    }
+
+    public async Task<Result> UnassignProductAsync(string supplierId, int productId, CancellationToken cancellationToken = default)
+    {
+        var product = await _unitOfWork.Products.GetByIdAsync(productId);
+        if (product == null)
+            return Result.Failure($"Product #{productId} not found.");
+
+        if (product.SupplierId == supplierId)
+        {
+            product.SupplierId = null;
+            _unitOfWork.Products.Update(product);
+            await _unitOfWork.CompleteAsync(cancellationToken);
+        }
+
+        return Result.Success();
+    }
+
     private static SupplierListDto MapSupplierListDto(Unit4SupplierDto supplier) => new()
     {
         SupplierId = supplier.SupplierId ?? string.Empty,
@@ -304,7 +336,20 @@ public class SupplierService : ISupplierService
         CreatedAtUtc = supplier.CreatedAtUtc,
         UpdatedAtUtc = supplier.UpdatedAtUtc,
         LastSyncedAtUtc = supplier.LastSyncedAtUtc,
-        IsLiveFromErp = isLiveFromErp
+        IsLiveFromErp = isLiveFromErp,
+        Products = supplier.Products?
+            .Select(p => new SupplierProductDto
+            {
+                ProductId = p.ProductId,
+                ProductName = p.ProductName,
+                CategoryId = p.CategoryId,
+                CategoryName = p.Category?.CategoryName ?? string.Empty,
+                Price = p.Price,
+                StockQuantity = p.StockQuantity,
+                IsActive = p.IsActive
+            })
+            .OrderBy(p => p.ProductName)
+            .ToList() ?? new List<SupplierProductDto>()
     };
 
     private static List<Unit4SupplierContactPointDto>? BuildContactPoints(CreateSupplierDto dto)

@@ -163,6 +163,38 @@ public class SuppliersController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// Assigns a product to this supplier.
+    /// </summary>
+    [HttpPost("{id}/products/{productId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AssignProduct(string id, int productId, CancellationToken cancellationToken = default)
+    {
+        var result = await _supplierService.AssignProductAsync(id, productId, cancellationToken);
+        if (result.IsFailure)
+            return BadRequest(new { message = result.ErrorMessage });
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Unassigns a product from this supplier.
+    /// </summary>
+    [HttpDelete("{id}/products/{productId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UnassignProduct(string id, int productId, CancellationToken cancellationToken = default)
+    {
+        var result = await _supplierService.UnassignProductAsync(id, productId, cancellationToken);
+        if (result.IsFailure)
+            return BadRequest(new { message = result.ErrorMessage });
+
+        return NoContent();
+    }
+
     private static int GetUpstreamFailureStatusCode(SalesManagementSystem.Domain.Common.Result result) =>
         result.ErrorCode switch
         {

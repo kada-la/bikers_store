@@ -22,7 +22,10 @@ public class SupplierRepository : ISupplierRepository
 
     public async Task<Supplier?> GetByIdAsync(string supplierId)
     {
-        return await _dbSet.FirstOrDefaultAsync(s => s.SupplierId == supplierId);
+        return await _dbSet
+            .Include(s => s.Products)
+            .ThenInclude(p => p.Category)
+            .FirstOrDefaultAsync(s => s.SupplierId == supplierId);
     }
 
     public async Task<IReadOnlyList<Supplier>> GetAllAsync()
