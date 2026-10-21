@@ -1,0 +1,290 @@
+@page "/login"
+@using SalesManagementSystem.Application.DTOs
+@using BikersStore.Client.Services
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Unit4 Login - BikersStore</PageTitle>
+
+<div class="login-wrapper">
+    <div class="unit4-login-card">
+        <!-- Unit4 Corporate Accent Colors Strip -->
+        <div class="unit4-color-strip">
+            <div class="strip-cyan"></div>
+            <div class="strip-orange"></div>
+            <div class="strip-gray"></div>
+            <div class="strip-lime"></div>
+        </div>
+
+        <div class="unit4-logo-container">
+            <div class="unit4-logo-text">
+                UnIT<span class="logo-4">4</span>
+            </div>
+            <div class="unit4-tagline">In business for people.</div>
+            <div class="co-branding-pill">
+                <i class="bi bi-bicycle text-primary"></i>
+                <span>BikersStore &bull; ICRAF Preview Portal</span>
+            </div>
+        </div>
+
+        <div class="form-section">
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <div class="alert alert-danger py-2 fs-7 mb-3 rounded-2" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> @errorMessage
+                </div>
+            }
+
+            <EditForm Model="model" OnValidSubmit="HandleLogin">
+                <DataAnnotationsValidator />
+
+                <!-- Authentication Mode Dropdown -->
+                <div class="mb-3">
+                    <InputSelect @bind-Value="model.AuthMode" class="form-select unit4-select">
+                        <option value="Unit4 application authentication">Unit4 application authentication</option>
+                    </InputSelect>
+                </div>
+
+                <!-- Username Input (e.g. KADA) -->
+                <div class="mb-3">
+                    <div class="input-icon-group">
+                        <InputText @bind-Value="model.Username" class="form-control unit4-input" placeholder="User name" autocomplete="username" />
+                    </div>
+                    <ValidationMessage For="() => model.Username" class="text-danger fs-8" />
+                </div>
+
+                <!-- Client Input (e.g. GG) -->
+                <div class="mb-3">
+                    <InputText @bind-Value="model.Client" class="form-control unit4-input" placeholder="Client (e.g. GG)" autocomplete="organization" />
+                    <small class="form-text text-muted fs-8">Unit4 client code (Default: GG for ICRAF).</small>
+                    <ValidationMessage For="() => model.Client" class="text-danger fs-8" />
+                </div>
+
+                <!-- Password Input (Masked) -->
+                <div class="mb-4">
+                    <div class="input-icon-group">
+                        <input type="@passwordInputType" @bind="model.Password" @bind:event="oninput" class="form-control unit4-input pe-5" placeholder="Password" autocomplete="current-password" />
+                        <button type="button" class="password-toggle-btn" @onclick="TogglePasswordVisibility" title="Show/Hide Password">
+                            <i class="bi @(showPassword ? "bi-eye-slash" : "bi-eye")"></i>
+                        </button>
+                    </div>
+                    <ValidationMessage For="() => model.Password" class="text-danger fs-8" />
+                </div>
+
+                <!-- Login Button -->
+                <button type="submit" class="unit4-btn-login mb-3" disabled="@isAuthenticating">
+                    @if (isAuthenticating)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        <span>Authenticating with Unit4...</span>
+                    }
+                    else
+                    {
+                        <span>Login</span>
+                    }
+                </button>
+
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+                    <small class="text-muted fs-8">Connected to Unit4 Preview ERP</small>
+                    <a href="dashboard" class="text-decoration-none fs-8 text-muted">
+                        <i class="bi bi-arrow-left me-1"></i>Guest View
+                    </a>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+<style>
+    .login-wrapper {
+        min-height: 80vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+    }
+
+    .unit4-login-card {
+        background: #ffffff;
+        width: 100%;
+        max-width: 440px;
+        border-radius: 6px;
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+    }
+
+    .unit4-color-strip {
+        height: 5px;
+        width: 100%;
+        display: flex;
+    }
+    .strip-cyan { background-color: #00a3e0; flex: 1; }
+    .strip-orange { background-color: #f37021; flex: 1; }
+    .strip-gray { background-color: #8a8d8f; flex: 1; }
+    .strip-lime { background-color: #8dc63f; flex: 1; }
+
+    .unit4-logo-container {
+        text-align: center;
+        padding-top: 2.2rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .unit4-logo-text {
+        font-size: 2.6rem;
+        font-weight: 800;
+        letter-spacing: -1.5px;
+        color: #3f4753;
+        line-height: 1;
+        margin-bottom: 0.35rem;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .unit4-logo-text .logo-4 {
+        color: #8dc63f;
+        display: inline-block;
+    }
+
+    .unit4-tagline {
+        font-size: 0.95rem;
+        color: #718096;
+        font-weight: 400;
+        margin-bottom: 0.75rem;
+    }
+
+    .co-branding-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        padding: 0.25rem 0.65rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .form-section {
+        padding: 0 2.2rem 2.2rem 2.2rem;
+    }
+
+    .unit4-input, .unit4-select {
+        border: 1px solid #cbd5e1;
+        border-radius: 3px;
+        padding: 0.65rem 0.85rem;
+        font-size: 0.92rem;
+        color: #1e293b;
+        background-color: #ffffff;
+        transition: all 0.15s ease-in-out;
+    }
+
+    .unit4-input:focus, .unit4-select:focus {
+        border-color: #00739c;
+        box-shadow: 0 0 0 3px rgba(0, 115, 156, 0.15);
+        outline: none;
+        background-color: #f8fafc;
+    }
+
+    .unit4-btn-login {
+        background-color: #00739c;
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 1rem;
+        padding: 0.75rem 1rem;
+        border-radius: 3px;
+        width: 100%;
+        transition: background-color 0.15s ease-in-out;
+        cursor: pointer;
+    }
+
+    .unit4-btn-login:hover {
+        background-color: #005d7e;
+        color: #ffffff;
+    }
+
+    .unit4-btn-login:disabled {
+        background-color: #94a3b8;
+        cursor: not-allowed;
+    }
+
+    .input-icon-group {
+        position: relative;
+    }
+
+    .password-toggle-btn {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        border: none;
+        background: none;
+        color: #94a3b8;
+        cursor: pointer;
+        padding: 0;
+        font-size: 1.1rem;
+    }
+    .password-toggle-btn:hover {
+        color: #475569;
+    }
+</style>
+
+@code {
+    private readonly Unit4LoginDto model = new()
+    {
+        Client = "GG",
+        AuthMode = "Unit4 application authentication"
+    };
+
+    private bool isAuthenticating;
+    private bool showPassword;
+    private string? errorMessage;
+
+    private string passwordInputType => showPassword ? "text" : "password";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Auth.InitializeAsync();
+        if (Auth.IsAuthenticated)
+        {
+            Navigation.NavigateTo("dashboard");
+        }
+        else if (!string.IsNullOrWhiteSpace(Auth.Client))
+        {
+            model.Client = Auth.Client;
+        }
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private async Task HandleLogin()
+    {
+        isAuthenticating = true;
+        errorMessage = null;
+
+        try
+        {
+            var (success, error) = await Auth.LoginAsync(model);
+            if (success)
+            {
+                Navigation.NavigateTo("dashboard");
+            }
+            else
+            {
+                errorMessage = error ?? "Invalid Unit4 credentials or company client code.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Login failed: {ex.Message}";
+        }
+        finally
+        {
+            isAuthenticating = false;
+        }
+    }
+}

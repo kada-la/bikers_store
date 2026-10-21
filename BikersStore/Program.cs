@@ -5,16 +5,39 @@ using SalesManagementSystem.Infrastructure;
 using SalesManagementSystem.Application.Interfaces;
 using SalesManagementSystem.Application;
 
-// 1. Load environment variables from .env file
-Env.Load();
+// 1. Load environment variables from .env file (traversing parent directories if needed)
+Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Register HttpContextAccessor and Session
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromHours(8);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
+// Configure Cookie Authentication
+builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Auth/Login";
+        options.LogoutPath = "/Auth/Logout";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+    });
 
 // Register Infrastructure Services
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
-// 4. Register Application Services (Scoped lifetime)
+// Register Application Services (Scoped lifetime)
 builder.Services.AddApplicationServices();
+
+// Override IUnit4SessionContext to be dynamically bound to HttpContext Session & User Claims in MVC
+builder.Services.AddScoped<IUnit4SessionContext, BikersStore.Services.MvcUnit4SessionContext>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -25,12 +48,13 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
     app.UseHttpsRedirection();
 }
 
 app.UseRouting();
+app.UseSession();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapStaticAssets();
 
@@ -38,6 +62,5 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Dashboard}/{action=Index}/{id?}")
     .WithStaticAssets();
-
 
 app.Run();

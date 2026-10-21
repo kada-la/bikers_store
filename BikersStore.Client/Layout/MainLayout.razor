@@ -57,11 +57,31 @@
                     </li>
                 </ul>
 
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-3">
                     <a href="sales/new"
                        class="btn btn-primary btn-sm px-3 py-2 rounded-pill fw-semibold shadow-sm d-flex align-items-center gap-2">
                         <i class="bi bi-plus-circle-fill"></i> New Sale
                     </a>
+
+                    @if (Auth.IsAuthenticated)
+                    {
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-light text-dark border px-2 py-2 d-flex align-items-center gap-1 fs-7">
+                                <i class="bi bi-person-fill text-primary"></i>
+                                <strong>@Auth.Username</strong>
+                                <span class="text-muted">(@Auth.Client)</span>
+                            </span>
+                            <button class="btn btn-outline-danger btn-sm px-2 py-1" @onclick="HandleLogout" title="Logout from Unit4">
+                                <i class="bi bi-box-arrow-right"></i>
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <a href="login" class="btn btn-outline-light btn-sm px-3 py-1 d-flex align-items-center gap-2">
+                            <i class="bi bi-box-arrow-in-right"></i> Unit4 Login
+                        </a>
+                    }
                 </div>
             </div>
         </div>
@@ -79,3 +99,26 @@
         <span>&copy; 2026 <strong>BikersStore Sales Management System</strong> &bull; CIFOR-ICRAF Internship</span>
     </div>
 </footer>
+
+@implements IDisposable
+@inject BikersStore.Client.Services.AuthService Auth
+@inject NavigationManager Navigation
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.OnChange += StateHasChanged;
+        await Auth.InitializeAsync();
+    }
+
+    private async Task HandleLogout()
+    {
+        await Auth.LogoutAsync();
+        Navigation.NavigateTo("login");
+    }
+
+    public void Dispose()
+    {
+        Auth.OnChange -= StateHasChanged;
+    }
+}

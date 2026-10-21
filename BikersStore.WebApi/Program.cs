@@ -3,10 +3,15 @@ using Scalar.AspNetCore;
 using SalesManagementSystem.Infrastructure;
 using SalesManagementSystem.Application;
 
-// 1. Load environment variables from .env file
-Env.Load();
+using SalesManagementSystem.Application.Interfaces;
+
+// 1. Load environment variables from .env file (traversing parent directories if needed)
+Env.TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Register HttpContextAccessor
+builder.Services.AddHttpContextAccessor();
 
 // 2. Register Infrastructure Services
 builder.Services.AddInfrastructureServices(builder.Configuration);
@@ -14,12 +19,15 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 // 3. Register Application Services (Scoped lifetime)
 builder.Services.AddApplicationServices();
 
+// Override IUnit4SessionContext with request header-aware context for WebApi
+builder.Services.AddScoped<IUnit4SessionContext, BikersStore.WebApi.Services.WebApiUnit4SessionContext>();
+
 // 4. Add CORS services to allow requests from the Blazor WebAssembly client
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowBlazorClient", policy =>
     {
-        policy.WithOrigins("http://localhost:5108") // Replace with the actual URL of your Blazor WebAssembly client
+        policy.WithOrigins("http://localhost:5108")
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
