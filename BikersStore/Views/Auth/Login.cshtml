@@ -1,7 +1,7 @@
 @model Unit4LoginDto
 @{
-    ViewData["Title"] = "Unit4 Authentication";
-    Layout = null; // Standalone branded authentication page
+    ViewData["Title"] = "Sign In - BikersStore";
+    Layout = null; // Self-contained full-page layout
     var returnUrl = ViewData["ReturnUrl"] as string;
 }
 
@@ -10,265 +10,341 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Unit4 Login - BikersStore Sales Management</title>
+    <title>@ViewData["Title"] - Sales Management</title>
 
-    <!-- Google Fonts -->
+    <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Bootstrap 5 & Icons -->
+    <!-- Bootstrap 5 & Bootstrap Icons -->
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 
     <style>
+        :root {
+            --bs-body-font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
         body {
-            background-color: #eef2f6;
+            font-family: var(--bs-body-font-family);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.18) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(13, 148, 136, 0.14) 0px, transparent 50%),
+                radial-gradient(at 50% 50%, rgba(30, 41, 59, 1) 0px, rgba(15, 23, 42, 1) 100%);
             margin: 0;
             padding: 1.5rem;
+            color: #1e293b;
         }
 
-        .unit4-login-card {
-            background: #ffffff;
+        .auth-container {
             width: 100%;
             max-width: 440px;
-            border-radius: 6px;
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+        }
+
+        .auth-card {
+            background: #ffffff;
+            border-radius: 1.25rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.05);
             overflow: hidden;
-            border: 1px solid #e2e8f0;
+            transition: transform 0.2s ease;
         }
 
-        /* Unit4 4-color Top Strip */
-        .unit4-color-strip {
-            height: 5px;
-            width: 100%;
-            display: flex;
-        }
-        .strip-cyan { background-color: #00a3e0; flex: 1; }
-        .strip-orange { background-color: #f37021; flex: 1; }
-        .strip-gray { background-color: #8a8d8f; flex: 1; }
-        .strip-lime { background-color: #8dc63f; flex: 1; }
-
-        .unit4-logo-container {
+        .auth-header {
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            border-bottom: 1px solid #f1f5f9;
+            padding: 2.25rem 2rem 1.75rem 2rem;
             text-align: center;
-            padding-top: 2.2rem;
-            padding-bottom: 1.5rem;
         }
 
-        .unit4-logo-text {
-            font-size: 2.6rem;
+        .brand-logo-img {
+            height: 48px;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.06));
+        }
+
+        .auth-title {
+            font-size: 1.45rem;
             font-weight: 800;
-            letter-spacing: -1.5px;
-            color: #3f4753;
-            line-height: 1;
-            margin-bottom: 0.35rem;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #0f172a;
+            letter-spacing: -0.025em;
+            margin-top: 1rem;
+            margin-bottom: 0.25rem;
         }
 
-        .unit4-logo-text .logo-4 {
-            color: #8dc63f;
-            display: inline-block;
-        }
-
-        .unit4-tagline {
-            font-size: 0.95rem;
-            color: #718096;
-            font-weight: 400;
-            margin-bottom: 0.75rem;
-        }
-
-        .co-branding-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            padding: 0.25rem 0.65rem;
-            border-radius: 20px;
-            font-size: 0.75rem;
+        .auth-subtitle {
+            font-size: 0.875rem;
             color: #64748b;
-            font-weight: 500;
+            margin-bottom: 0;
         }
 
-        .form-section {
-            padding: 0 2.2rem 2.2rem 2.2rem;
+        .auth-body {
+            padding: 2rem;
         }
 
-        .unit4-input, .unit4-select {
-            border: 1px solid #cbd5e1;
-            border-radius: 3px;
-            padding: 0.65rem 0.85rem;
+        .form-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.4rem;
+        }
+
+        .input-group-text {
+            background-color: #f8fafc;
+            border-color: #e2e8f0;
+            color: #64748b;
+            padding-left: 0.9rem;
+            padding-right: 0.9rem;
+        }
+
+        .form-control {
+            border-color: #e2e8f0;
             font-size: 0.92rem;
-            color: #1e293b;
+            padding: 0.68rem 0.85rem;
+            color: #0f172a;
             background-color: #ffffff;
-            transition: all 0.15s ease-in-out;
+            transition: all 0.2s ease;
         }
 
-        .unit4-input:focus, .unit4-select:focus {
-            border-color: #00739c;
-            box-shadow: 0 0 0 3px rgba(0, 115, 156, 0.15);
-            outline: none;
+        .form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+            background-color: #ffffff;
+        }
+
+        .input-group:focus-within .input-group-text {
+            border-color: #2563eb;
+            color: #2563eb;
+        }
+
+        .btn-toggle-password {
+            background-color: #ffffff;
+            border-color: #e2e8f0;
+            color: #64748b;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+
+        .btn-toggle-password:hover {
+            color: #0f172a;
             background-color: #f8fafc;
         }
 
-        .unit4-btn-login {
-            background-color: #00739c;
+        .btn-auth-submit {
+            background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
             border: none;
             color: #ffffff;
             font-weight: 600;
-            font-size: 1rem;
-            padding: 0.75rem 1rem;
-            border-radius: 3px;
+            font-size: 0.98rem;
+            padding: 0.78rem 1.25rem;
+            border-radius: 0.75rem;
             width: 100%;
-            transition: background-color 0.15s ease-in-out;
-            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 14px rgba(13, 110, 253, 0.35);
+            transition: all 0.2s ease;
         }
 
-        .unit4-btn-login:hover {
-            background-color: #005d7e;
+        .btn-auth-submit:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(13, 110, 253, 0.45);
+            background: linear-gradient(135deg, #0b5ed7 0%, #094bb5 100%);
             color: #ffffff;
         }
 
-        .unit4-btn-login:disabled {
-            background-color: #94a3b8;
+        .btn-auth-submit:disabled {
+            opacity: 0.7;
             cursor: not-allowed;
+            transform: none;
         }
 
-        .input-icon-group {
-            position: relative;
-        }
-
-        .password-toggle-btn {
-            position: absolute;
-            right: 10px;
-            top: 50%;
-            transform: translateY(-50%);
-            border: none;
-            background: none;
+        .auth-footer-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
             color: #94a3b8;
-            cursor: pointer;
-            padding: 0;
-            font-size: 1.1rem;
-        }
-        .password-toggle-btn:hover {
-            color: #475569;
+            font-size: 0.78rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 2rem;
+            margin-top: 1.5rem;
         }
     </style>
 </head>
+
 <body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <!-- Header with Landscape Alliance Logo & BikersStore Branding -->
+            <div class="auth-header">
+                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+                    <img src="~/images/logo.jpeg" alt="Landscape Alliance" class="brand-logo-img rounded-2" />
+                </div>
+                <div class="d-flex align-items-center justify-content-center gap-2">
+                    <span class="fw-bold fs-5 text-dark">BikersStore</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-7 fw-semibold">Sales DB</span>
+                </div>
+                <h1 class="auth-title">Welcome Back</h1>
+                <p class="auth-subtitle">Sign in to access your sales workspace</p>
+            </div>
 
-    <div class="unit4-login-card">
-        <!-- Unit4 Corporate Accent Colors Strip -->
-        <div class="unit4-color-strip">
-            <div class="strip-cyan"></div>
-            <div class="strip-orange"></div>
-            <div class="strip-gray"></div>
-            <div class="strip-lime"></div>
+            <!-- Form Body -->
+            <div class="auth-body">
+                <!-- Alerts / Errors -->
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success d-flex align-items-center gap-2 py-2 px-3 rounded-3 fs-7 mb-3" role="alert">
+                        <i class="bi bi-check-circle-fill text-success fs-6"></i>
+                        <div>@TempData["Success"]</div>
+                    </div>
+                }
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 rounded-3 fs-7 mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill text-danger fs-6 flex-shrink-0"></i>
+                        <div>
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <div>@error.ErrorMessage</div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <form asp-controller="Auth" asp-action="Login" method="post" id="loginForm" autocomplete="on">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <!-- AuthMode kept as hidden field so server receives default value -->
+                    <input type="hidden" asp-for="AuthMode" value="Unit4 application authentication" />
+
+                    <!-- Username Field -->
+                    <div class="mb-3">
+                        <label asp-for="Username" class="form-label">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text border-end-0">
+                                <i class="bi bi-person"></i>
+                            </span>
+                            <input asp-for="Username" 
+                                   class="form-control border-start-0 ps-1" 
+                                   placeholder="e.g. kkamau" 
+                                   autofocus 
+                                   required 
+                                   autocomplete="username" />
+                        </div>
+                        <span asp-validation-for="Username" class="text-danger fs-8"></span>
+                    </div>
+
+                    <!-- Client Field (Defaults to GG) -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label asp-for="Client" class="form-label mb-0">Client</label>
+                            <span class="text-muted fs-8">ICRAF: <strong>GG</strong></span>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text border-end-0">
+                                <i class="bi bi-building"></i>
+                            </span>
+                            <input asp-for="Client" 
+                                   class="form-control border-start-0 ps-1" 
+                                   placeholder="GG" 
+                                   value="@(string.IsNullOrWhiteSpace(Model?.Client) ? "GG" : Model.Client)" 
+                                   required 
+                                   autocomplete="organization" />
+                        </div>
+                        <span asp-validation-for="Client" class="text-danger fs-8"></span>
+                    </div>
+
+                    <!-- Password Field with Show/Hide Toggle -->
+                    <div class="mb-4">
+                        <label asp-for="Password" class="form-label">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text border-end-0">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            <input asp-for="Password" 
+                                   type="password" 
+                                   id="passwordInput"
+                                   class="form-control border-start-0 border-end-0 ps-1" 
+                                   placeholder="••••••••" 
+                                   required 
+                                   autocomplete="current-password" />
+                            <button type="button" 
+                                    class="btn btn-outline-secondary border-start-0 btn-toggle-password" 
+                                    id="togglePasswordBtn" 
+                                    tabindex="-1"
+                                    title="Show/Hide Password">
+                                <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger fs-8"></span>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-auth-submit" id="submitBtn">
+                        <i class="bi bi-box-arrow-in-right" id="submitIcon"></i>
+                        <span id="submitText">Sign In to BikersStore</span>
+                        <span class="spinner-border spinner-border-sm d-none" id="submitSpinner" role="status" aria-hidden="true"></span>
+                    </button>
+                </form>
+            </div>
         </div>
 
-        <div class="unit4-logo-container">
-            <div class="unit4-logo-text">
-                UnIT<span class="logo-4">4</span>
+        <!-- Micro Footer Badge -->
+        <div class="text-center">
+            <div class="auth-footer-badge">
+                <i class="bi bi-shield-lock-fill text-primary"></i>
+                <span>Authenticated via Unit4 ERP &bull; CIFOR-ICRAF</span>
             </div>
-            <div class="unit4-tagline">In business for people.</div>
-            <div class="co-branding-pill">
-                <i class="bi bi-bicycle text-primary"></i>
-                <span>BikersStore &bull; ICRAF Preview Portal</span>
-            </div>
-        </div>
-
-        <div class="form-section">
-            @if (TempData["Success"] != null)
-            {
-                <div class="alert alert-success py-2 fs-7 mb-3 rounded-2" role="alert">
-                    <i class="bi bi-check-circle-fill me-1"></i> @TempData["Success"]
-                </div>
-            }
-
-            <form asp-action="Login" method="post" id="unit4LoginForm">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="returnUrl" value="@returnUrl" />
-
-                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 fs-7 mb-3 rounded-2" role="alert"></div>
-
-                <!-- Authentication Mode Dropdown (matches Unit4 screenshot) -->
-                <div class="mb-3">
-                    <select asp-for="AuthMode" class="form-select unit4-select">
-                        <option value="Unit4 application authentication">Unit4 application authentication</option>
-                    </select>
-                </div>
-
-                <!-- Username Input (e.g. KADA) -->
-                <div class="mb-3">
-                    <div class="input-icon-group">
-                        <input asp-for="Username" class="form-control unit4-input" placeholder="User name" autocomplete="username" autofocus required />
-                    </div>
-                    <span asp-validation-for="Username" class="text-danger fs-8"></span>
-                </div>
-
-                <!-- Client Input (e.g. GG) -->
-                <div class="mb-3">
-                    <input asp-for="Client" class="form-control unit4-input" placeholder="Client (e.g. GG)" autocomplete="organization" required />
-                    <small class="form-text text-muted fs-8">Unit4 client code (Default: GG for ICRAF).</small>
-                    <span asp-validation-for="Client" class="text-danger fs-8"></span>
-                </div>
-
-                <!-- Password Input (Masked) -->
-                <div class="mb-4">
-                    <div class="input-icon-group">
-                        <input asp-for="Password" id="passwordInput" type="password" class="form-control unit4-input pe-5" placeholder="Password" autocomplete="current-password" required />
-                        <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility()" title="Show/Hide Password">
-                            <i id="togglePasswordIcon" class="bi bi-eye"></i>
-                        </button>
-                    </div>
-                    <span asp-validation-for="Password" class="text-danger fs-8"></span>
-                </div>
-
-                <!-- Login Button -->
-                <button type="submit" id="btnLogin" class="unit4-btn-login mb-3">
-                    <span id="loginSpinner" class="spinner-border spinner-border-sm me-2 d-none" role="status" aria-hidden="true"></span>
-                    <span id="loginText">Login</span>
-                </button>
-
-                <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
-                    <small class="text-muted fs-8">Connected to Unit4 Preview ERP</small>
-                    <a asp-controller="Dashboard" asp-action="Index" class="text-decoration-none fs-8 text-muted">
-                        <i class="bi bi-arrow-left me-1"></i>Guest View
-                    </a>
-                </div>
-            </form>
         </div>
     </div>
 
+    <!-- Scripts -->
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        function togglePasswordVisibility() {
-            const pwd = document.getElementById('passwordInput');
-            const icon = document.getElementById('togglePasswordIcon');
-            if (pwd.type === 'password') {
-                pwd.type = 'text';
-                icon.classList.remove('bi-eye');
-                icon.classList.add('bi-eye-slash');
-            } else {
-                pwd.type = 'password';
-                icon.classList.remove('bi-eye-slash');
-                icon.classList.add('bi-eye');
-            }
+        // Password Visibility Toggle
+        const toggleBtn = document.getElementById('togglePasswordBtn');
+        const passwordInput = document.getElementById('passwordInput');
+        const toggleIcon = document.getElementById('togglePasswordIcon');
+
+        if (toggleBtn && passwordInput && toggleIcon) {
+            toggleBtn.addEventListener('click', function () {
+                const isPassword = passwordInput.getAttribute('type') === 'password';
+                passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+                toggleIcon.classList.toggle('bi-eye', !isPassword);
+                toggleIcon.classList.toggle('bi-eye-slash', isPassword);
+            });
         }
 
-        document.getElementById('unit4LoginForm').addEventListener('submit', function() {
-            const btn = document.getElementById('btnLogin');
-            const spinner = document.getElementById('loginSpinner');
-            const text = document.getElementById('loginText');
-            btn.disabled = true;
-            spinner.classList.remove('d-none');
-            text.textContent = 'Authenticating with Unit4...';
-        });
+        // Form Submit Loading State
+        const loginForm = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitSpinner = document.getElementById('submitSpinner');
+        const submitIcon = document.getElementById('submitIcon');
+        const submitText = document.getElementById('submitText');
+
+        if (loginForm && submitBtn) {
+            loginForm.addEventListener('submit', function () {
+                if (loginForm.checkValidity()) {
+                    submitBtn.disabled = true;
+                    if (submitSpinner) submitSpinner.classList.remove('d-none');
+                    if (submitIcon) submitIcon.classList.add('d-none');
+                    if (submitText) submitText.textContent = 'Verifying credentials...';
+                }
+            });
+        }
     </script>
 </body>
 </html>

@@ -39,8 +39,14 @@ builder.Services.AddApplicationServices();
 // Override IUnit4SessionContext to be dynamically bound to HttpContext Session & User Claims in MVC
 builder.Services.AddScoped<IUnit4SessionContext, BikersStore.Services.MvcUnit4SessionContext>();
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
+// Add services to the container with global authentication requirement across all controllers
+builder.Services.AddControllersWithViews(options =>
+{
+    var policy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+    options.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter(policy));
+});
 
 var app = builder.Build();
 
