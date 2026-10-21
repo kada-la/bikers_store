@@ -1,0 +1,327 @@
+@model IReadOnlyList<SupplierListDto>
+@{
+    ViewData["Title"] = "Supplier Directory";
+    var currentSearch = ViewData["CurrentSearch"] as string;
+    var showingLive = (bool)(ViewData["ShowingLive"] ?? false);
+    var offset = (int)(ViewData["Offset"] ?? 0);
+    var limit = (int)(ViewData["Limit"] ?? 50);
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-truck text-primary me-2"></i> Supplier Directory</h1>
+        <p class="text-muted mb-0">Manage supplier records, associate catalog products, and import directly from Unit4 ERP.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#importSupplierModal">
+            <i class="bi bi-cloud-arrow-down"></i> Import Unit4 Supplier
+        </button>
+        <a asp-action="Create" class="btn btn-primary d-flex align-items-center gap-2">
+            <i class="bi bi-plus-circle"></i> Add Supplier
+        </a>
+    </div>
+</div>
+
+@if (ViewBag.ErrorMessage != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4 d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill fs-5 text-danger"></i>
+        <div class="fw-medium">@ViewBag.ErrorMessage</div>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Search & Query Bar -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-body p-3">
+        <form method="get" asp-action="Index" class="row g-2 align-items-center">
+            <div class="col-12 col-md-7">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="searchTerm" value="@currentSearch" class="form-control border-start-0" placeholder="Search supplier by name, ID, email, city, or country..." />
+                </div>
+            </div>
+            <div class="col-12 col-md-5 d-flex gap-2 justify-content-end">
+                <button type="submit" class="btn btn-dark btn-sm px-3">Search Local</button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Reset</a>
+                @if (showingLive)
+                {
+                    <a asp-action="Index" class="btn btn-secondary btn-sm">
+                        <i class="bi bi-hdd-network me-1"></i> View Local Store
+                    </a>
+                }
+                else
+                {
+                    <a asp-action="Index" asp-route-liveErp="true" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-cloud-download me-1"></i> Query Unit4 Live
+                    </a>
+                }
+            </div>
+        </form>
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mt-3 pt-2 border-top">
+            <small class="text-muted">
+                @if (showingLive)
+                {
+                    <span class="badge bg-primary-subtle text-primary border me-1">LIVE ERP</span>
+                    <span>Showing Unit4 Preview page @((offset / limit) + 1), up to @limit results. Viewed/fetched suppliers are saved locally.</span>
+                }
+                else
+                {
+                    <span class="badge bg-light text-dark border me-1">LOCAL REPOSITORY</span>
+                    <span>Showing saved suppliers from local store. Use <strong>Import Unit4 Supplier</strong> to query and cache specific vendors.</span>
+                }
+            </small>
+            @if (showingLive)
+            {
+                <div class="btn-group btn-group-sm">
+                    <a asp-action="Index" asp-route-liveErp="true" asp-route-offset="@Math.Max(0, offset - limit)" class="btn btn-outline-secondary @(offset == 0 ? "disabled" : "")">Previous</a>
+                    <a asp-action="Index" asp-route-liveErp="true" asp-route-offset="@(offset + limit)" class="btn btn-outline-secondary @(Model.Count < limit ? "disabled" : "")">Next</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Suppliers Table -->
+<div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Supplier ID</th>
+                    <th>Supplier Name</th>
+                    <th>Email Address</th>
+                    <th>Phone</th>
+                    <th>Location</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Count > 0)
+                {
+                    @foreach (var supplier in Model)
+                    {
+                        <tr class="@(!supplier.IsActive ? "opacity-75 bg-light" : "")">
+                            <td class="text-muted fw-semibold">#@supplier.SupplierId</td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@supplier.SupplierId" class="fw-bold text-dark text-decoration-none hover-primary">
+                                    @supplier.SupplierName
+                                </a>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(supplier.Email))
+                                {
+                                    <a href="mailto:@supplier.Email" class="text-muted text-decoration-none">
+                                        <i class="bi bi-envelope me-1"></i>@supplier.Email
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-muted">
+                                @(string.IsNullOrWhiteSpace(supplier.PhoneNumber) ? "—" : supplier.PhoneNumber)
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-secondary border">
+                                    @(string.IsNullOrWhiteSpace(supplier.City) ? "N/A" : supplier.City)@(string.IsNullOrWhiteSpace(supplier.Country) ? "" : $", {supplier.Country}")
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                @if (supplier.IsActive)
+                                {
+                                    <span class="badge badge-active"><i class="bi bi-check-circle-fill me-1"></i> Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-inactive"><i class="bi bi-slash-circle me-1"></i> Closed</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Details" asp-route-id="@supplier.SupplierId" class="btn btn-outline-info" title="View Supplier Details">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@supplier.SupplierId" class="btn btn-outline-secondary" title="Edit Supplier">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    @if (supplier.IsActive)
+                                    {
+                                        <a asp-action="Close" asp-route-id="@supplier.SupplierId" class="btn btn-outline-danger" title="Close Supplier">
+                                            <i class="bi bi-slash-circle"></i>
+                                        </a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-2 d-block mb-2 text-muted"></i>
+                            @if (!string.IsNullOrWhiteSpace(currentSearch))
+                            {
+                                <p class="mb-2">No local suppliers found matching "<strong>@currentSearch</strong>".</p>
+                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="openImportModalWithId('@currentSearch')">
+                                    <i class="bi bi-cloud-arrow-down me-1"></i> Try importing "@currentSearch" from Unit4 ERP by ID
+                                </button>
+                            }
+                            else if (showingLive)
+                            {
+                                <span>Unit4 returned no suppliers for this page.</span>
+                            }
+                            else
+                            {
+                                <span>No suppliers found in the local repository. Use <strong>Import Unit4 Supplier</strong> to query by ID.</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Import Supplier by Unit4 ID -->
+<div class="modal fade" id="importSupplierModal" tabindex="-1" aria-labelledby="importSupplierModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-light py-3 border-bottom">
+                <h5 class="modal-title fw-bold text-dark mb-0" id="importSupplierModalLabel">
+                    <i class="bi bi-cloud-arrow-down text-primary me-2"></i> Import Supplier from Unit4 ERP
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="Import" method="post" id="importSupplierForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4">
+                    <p class="text-muted fs-7 mb-3">
+                        Enter a Unit4 Supplier ID to query the upstream Unit4 Preview API (<code>v1/suppliers/{id}</code>). 
+                        The retrieved record is automatically saved and indexed in BikersStore.
+                    </p>
+
+                    <div id="modalImportError" class="alert alert-danger py-2 fs-7 mb-3 d-none" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> <span id="modalImportErrorMessage"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Unit4 Supplier ID <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-hash text-muted"></i></span>
+                            <input type="text" name="supplierId" id="importSupplierIdInput" class="form-control" placeholder="e.g. 1000, 100010, SUPP01" required />
+                        </div>
+                        <small class="form-text text-muted">Matches the Supplier ID registered in Unit4 Business World.</small>
+                    </div>
+
+                    <div id="modalImportSuccessPreview" class="card border border-success bg-success-subtle p-3 rounded-3 mt-3 d-none">
+                        <div class="d-flex align-items-center gap-2 text-success fw-bold mb-2">
+                            <i class="bi bi-check-circle-fill fs-5"></i>
+                            <span>Supplier Successfully Retrieved &amp; Saved!</span>
+                        </div>
+                        <dl class="row mb-0 gy-1 fs-7">
+                            <dt class="col-sm-4 text-muted">Supplier ID:</dt>
+                            <dd class="col-sm-8 fw-bold text-dark" id="previewSupplierId"></dd>
+
+                            <dt class="col-sm-4 text-muted">Name:</dt>
+                            <dd class="col-sm-8 fw-semibold text-dark" id="previewSupplierName"></dd>
+
+                            <dt class="col-sm-4 text-muted">Email:</dt>
+                            <dd class="col-sm-8 text-dark" id="previewSupplierEmail"></dd>
+
+                            <dt class="col-sm-4 text-muted">Location:</dt>
+                            <dd class="col-sm-8 text-dark" id="previewSupplierLocation"></dd>
+                        </dl>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" id="btnPreviewImport" class="btn btn-outline-primary" onclick="executePreviewImport()">
+                            <span id="btnPreviewImportSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+                            <i id="btnPreviewImportIcon" class="bi bi-search me-1"></i> Preview &amp; Save
+                        </button>
+                        <button type="submit" id="btnDirectImport" class="btn btn-primary px-3">
+                            <i class="bi bi-cloud-arrow-down me-1"></i> Fetch &amp; View
+                        </button>
+                        <a id="btnGoToImported" href="#" class="btn btn-success d-none">
+                            <i class="bi bi-eye me-1"></i> View Supplier Profile
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openImportModalWithId(id) {
+            const input = document.getElementById('importSupplierIdInput');
+            if (input) {
+                input.value = id;
+            }
+            const modalEl = document.getElementById('importSupplierModal');
+            if (modalEl) {
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            }
+        }
+
+        async function executePreviewImport() {
+            const input = document.getElementById('importSupplierIdInput');
+            const errorDiv = document.getElementById('modalImportError');
+            const errorMsg = document.getElementById('modalImportErrorMessage');
+            const successDiv = document.getElementById('modalImportSuccessPreview');
+            const spinner = document.getElementById('btnPreviewImportSpinner');
+            const icon = document.getElementById('btnPreviewImportIcon');
+            const btnDirect = document.getElementById('btnDirectImport');
+            const btnGoTo = document.getElementById('btnGoToImported');
+
+            const id = input.value.trim();
+            if (!id) {
+                errorDiv.classList.remove('d-none');
+                errorMsg.textContent = 'Please enter a Unit4 Supplier ID.';
+                return;
+            }
+
+            errorDiv.classList.add('d-none');
+            successDiv.classList.add('d-none');
+            spinner.classList.remove('d-none');
+            icon.classList.add('d-none');
+
+            try {
+                const response = await fetch('/Suppliers/ImportAjax', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ supplierId: id })
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    errorDiv.classList.remove('d-none');
+                    errorMsg.textContent = data.message || 'Supplier not found in Unit4 ERP.';
+                } else {
+                    document.getElementById('previewSupplierId').textContent = '#' + data.supplierId;
+                    document.getElementById('previewSupplierName').textContent = data.supplierName;
+                    document.getElementById('previewSupplierEmail').textContent = data.email || '—';
+                    document.getElementById('previewSupplierLocation').textContent = (data.city || 'N/A') + ', ' + (data.country || 'Kenya');
+                    successDiv.classList.remove('d-none');
+
+                    btnDirect.classList.add('d-none');
+                    btnGoTo.classList.remove('d-none');
+                    btnGoTo.href = '/Suppliers/Details/' + encodeURIComponent(data.supplierId);
+                }
+            } catch (err) {
+                errorDiv.classList.remove('d-none');
+                errorMsg.textContent = 'Connection error: ' + err.message;
+            } finally {
+                spinner.classList.add('d-none');
+                icon.classList.remove('d-none');
+            }
+        }
+    </script>
+}

@@ -1,0 +1,77 @@
+@model SupplierDetailsDto
+@{
+    ViewData["Title"] = $"Close Supplier - {Model.SupplierName}";
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1 text-danger"><i class="bi bi-slash-circle text-danger me-2"></i> Close Supplier</h1>
+        <p class="text-muted mb-0">Deactivate supplier in BikersStore and send close status to Unit4 ERP.</p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.SupplierId" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+        <i class="bi bi-arrow-left"></i> Back to Details
+    </a>
+</div>
+
+<div class="row justify-content-center mb-4 pb-2">
+    <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-3 border-danger">
+            <div class="card-header bg-danger text-white py-3">
+                <h5 class="card-title fw-bold mb-0">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i> Confirm Supplier Closure
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
+                    <i class="bi bi-info-circle-fill fs-5"></i>
+                    <div>
+                        <strong>Unit4 ERP Policy:</strong> Suppliers are never permanently deleted from ERP databases. 
+                        Confirming closure will mark this supplier's status as <code>Closed (C)</code> in Unit4 and BikersStore.
+                    </div>
+                </div>
+
+                <dl class="row mb-4 gy-2">
+                    <dt class="col-sm-4 text-muted">Supplier ID:</dt>
+                    <dd class="col-sm-8 fw-semibold">#@Model.SupplierId</dd>
+
+                    <dt class="col-sm-4 text-muted">Supplier Name:</dt>
+                    <dd class="col-sm-8 fw-bold fs-5 text-dark">@Model.SupplierName</dd>
+
+                    <dt class="col-sm-4 text-muted">Email:</dt>
+                    <dd class="col-sm-8">@(Model.Email ?? "—")</dd>
+
+                    <dt class="col-sm-4 text-muted">Phone:</dt>
+                    <dd class="col-sm-8">@(Model.PhoneNumber ?? "—")</dd>
+
+                    <dt class="col-sm-4 text-muted">Location:</dt>
+                    <dd class="col-sm-8">@($"{Model.City ?? "—"}, {Model.Country ?? "Kenya"}")</dd>
+
+                    <dt class="col-sm-4 text-muted">Supplied Products:</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.Products.Count > 0)
+                        {
+                            <span class="badge bg-warning text-dark border">
+                                <i class="bi bi-box-seam me-1"></i> @Model.Products.Count product(s) currently linked
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">None</span>
+                        }
+                    </dd>
+                </dl>
+
+                <form asp-action="Close" asp-route-id="@Model.SupplierId" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a asp-action="Details" asp-route-id="@Model.SupplierId" class="btn btn-outline-secondary">Cancel</a>
+                        <button class="btn btn-danger px-4" type="submit">
+                            <i class="bi bi-slash-circle me-1"></i>
+                            <span>Confirm Closure</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

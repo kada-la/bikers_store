@@ -34,13 +34,17 @@
 
                     <dt class="col-sm-4 text-muted">Supplier:</dt>
                     <dd class="col-sm-8">
-                        @if (!string.IsNullOrWhiteSpace(Model.SupplierName))
+                        @if (!string.IsNullOrWhiteSpace(Model.SupplierId))
                         {
-                            <span class="text-dark">@Model.SupplierName</span>
+                            <a asp-controller="Suppliers" asp-action="Details" asp-route-id="@Model.SupplierId" class="badge bg-light text-primary border text-decoration-none px-2 py-1 fs-7 d-inline-flex align-items-center gap-1 hover-primary">
+                                <i class="bi bi-truck"></i>
+                                <span>@(Model.SupplierName ?? Model.SupplierId)</span>
+                                <i class="bi bi-arrow-up-right-square fs-8 text-muted"></i>
+                            </a>
                         }
                         else
                         {
-                            <span class="text-muted">Not assigned</span>
+                            <span class="text-muted"><i class="bi bi-dash me-1"></i>Not assigned</span>
                         }
                     </dd>
 
