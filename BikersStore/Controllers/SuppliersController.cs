@@ -166,9 +166,10 @@ public class SuppliersController : Controller
     {
         var model = new CreateSupplierDto
         {
-            SupplierGroupId = "10",
+            SupplierGroupId = "CM",
+            PaymentMethod = "IE",
             Country = "Kenya",
-            Currency = "KES",
+            Currency = "USD",
             PaymentTerms = "30"
         };
         return View(model);

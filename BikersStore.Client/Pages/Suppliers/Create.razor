@@ -1,5 +1,6 @@
 @page "/suppliers/new"
 @using SalesManagementSystem.Application.DTOs
+@using SalesManagementSystem.Application.Common
 @inject HttpClient Http
 @inject NavigationManager Navigation
 
@@ -31,8 +32,7 @@
         <div class="alert alert-info border-0 shadow-sm rounded-3 d-flex align-items-start gap-2 mb-4" role="note">
             <i class="bi bi-info-circle-fill fs-5 text-info mt-1"></i>
             <div>
-                <strong>Unit4 ERP Preview Requirement:</strong> Creation requires company-specific supplier group and payment terms. 
-                Unit4 validation errors will appear below if code adjustments are needed for the connected company.
+                <strong>Unit4 ERP Connected:</strong> Select the appropriate Supplier Group and Payment Method from the configured Unit4 ERP master codes. General address is required by Unit4.
             </div>
         </div>
 
@@ -65,10 +65,29 @@
                         </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Supplier Group ID</label>
-                        <InputText @bind-Value="formModel.SupplierGroupId" class="form-control" placeholder="10" />
-                        <small class="form-text text-muted">Default group code for the connected Unit4 company.</small>
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Supplier Group <span class="text-danger">*</span></label>
+                            <InputSelect @bind-Value="formModel.SupplierGroupId" class="form-select">
+                                @foreach (var group in SupplierReferenceData.SupplierGroups)
+                                {
+                                    <option value="@group.Code">@group.DisplayText</option>
+                                }
+                            </InputSelect>
+                            <small class="form-text text-muted">Master supplier classification in Unit4 ERP.</small>
+                            <ValidationMessage For="() => formModel.SupplierGroupId" class="text-danger fs-7" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Payment Method <span class="text-danger">*</span></label>
+                            <InputSelect @bind-Value="formModel.PaymentMethod" class="form-select">
+                                @foreach (var method in SupplierReferenceData.PaymentMethods)
+                                {
+                                    <option value="@method.Code">@method.DisplayText</option>
+                                }
+                            </InputSelect>
+                            <small class="form-text text-muted">Disbursement method registered in Unit4 ERP.</small>
+                            <ValidationMessage For="() => formModel.PaymentMethod" class="text-danger fs-7" />
+                        </div>
                     </div>
 
                     <div class="row g-3 mb-3">
@@ -85,8 +104,10 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Address / Street</label>
-                        <InputText @bind-Value="formModel.Address" class="form-control" placeholder="Industrial Area, Enterprise Road" />
+                        <label class="form-label fw-semibold">Address / Street <span class="text-danger">*</span></label>
+                        <InputText @bind-Value="formModel.Address" class="form-control" placeholder="e.g. Enterprise Road, Industrial Area" />
+                        <small class="form-text text-muted">General street address required by Unit4 ERP.</small>
+                        <ValidationMessage For="() => formModel.Address" class="text-danger fs-7" />
                     </div>
 
                     <div class="row g-3 mb-4">

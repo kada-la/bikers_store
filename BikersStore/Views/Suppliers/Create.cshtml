@@ -20,8 +20,7 @@
         <div class="alert alert-info border-0 shadow-sm rounded-3 d-flex align-items-start gap-2 mb-4" role="note">
             <i class="bi bi-info-circle-fill fs-5 text-info mt-1"></i>
             <div>
-                <strong>Unit4 ERP Preview Requirement:</strong> Creation requires company-specific supplier group and payment terms. 
-                Unit4 validation errors will appear below if code adjustments are needed for the connected company.
+                <strong>Unit4 ERP Connected:</strong> Select the appropriate Supplier Group and Payment Method from the configured Unit4 ERP master codes. General address is required by Unit4.
             </div>
         </div>
 
@@ -56,11 +55,29 @@
                         </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label asp-for="SupplierGroupId" class="form-label fw-semibold">Supplier Group ID</label>
-                        <input asp-for="SupplierGroupId" class="form-control" placeholder="10" />
-                        <small class="form-text text-muted">Default group code for the connected Unit4 company.</small>
-                        <span asp-validation-for="SupplierGroupId" class="text-danger fs-7"></span>
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label asp-for="SupplierGroupId" class="form-label fw-semibold">Supplier Group <span class="text-danger">*</span></label>
+                            <select asp-for="SupplierGroupId" class="form-select">
+                                @foreach (var group in SalesManagementSystem.Application.Common.SupplierReferenceData.SupplierGroups)
+                                {
+                                    <option value="@group.Code">@group.DisplayText</option>
+                                }
+                            </select>
+                            <small class="form-text text-muted">Master supplier classification in Unit4 ERP.</small>
+                            <span asp-validation-for="SupplierGroupId" class="text-danger fs-7"></span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label asp-for="PaymentMethod" class="form-label fw-semibold">Payment Method <span class="text-danger">*</span></label>
+                            <select asp-for="PaymentMethod" class="form-select">
+                                @foreach (var method in SalesManagementSystem.Application.Common.SupplierReferenceData.PaymentMethods)
+                                {
+                                    <option value="@method.Code">@method.DisplayText</option>
+                                }
+                            </select>
+                            <small class="form-text text-muted">Disbursement method registered in Unit4 ERP.</small>
+                            <span asp-validation-for="PaymentMethod" class="text-danger fs-7"></span>
+                        </div>
                     </div>
 
                     <div class="row g-3 mb-3">
@@ -77,8 +94,9 @@
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Address" class="form-label fw-semibold">Address / Street</label>
-                        <input asp-for="Address" class="form-control" placeholder="Industrial Area, Enterprise Road" />
+                        <label asp-for="Address" class="form-label fw-semibold">Address / Street <span class="text-danger">*</span></label>
+                        <input asp-for="Address" class="form-control" placeholder="e.g. Enterprise Road, Industrial Area" required />
+                        <small class="form-text text-muted">General street address required by Unit4 ERP.</small>
                         <span asp-validation-for="Address" class="text-danger fs-7"></span>
                     </div>
 

@@ -61,8 +61,13 @@ public class CreateSupplierDto
     [StringLength(100, ErrorMessage = "External reference cannot exceed 100 characters.")]
     public string? ExternalReference { get; set; }
 
+    [Required(ErrorMessage = "Supplier group is required.")]
     [StringLength(50, ErrorMessage = "Supplier group ID cannot exceed 50 characters.")]
-    public string? SupplierGroupId { get; set; } = "10";
+    public string SupplierGroupId { get; set; } = "CM";
+
+    [Required(ErrorMessage = "Payment method is required.")]
+    [StringLength(10, ErrorMessage = "Payment method cannot exceed 10 characters.")]
+    public string PaymentMethod { get; set; } = "IE";
 
     [EmailAddress(ErrorMessage = "Invalid email address format.")]
     [StringLength(100, ErrorMessage = "Email cannot exceed 100 characters.")]
@@ -72,6 +77,7 @@ public class CreateSupplierDto
     [StringLength(20, ErrorMessage = "Phone number cannot exceed 20 digits.")]
     public string? PhoneNumber { get; set; }
 
+    [Required(ErrorMessage = "Address is required by Unit4 ERP.")]
     [StringLength(255, ErrorMessage = "Address cannot exceed 255 characters.")]
     public string? Address { get; set; }
 
@@ -85,7 +91,7 @@ public class CreateSupplierDto
     public string? Country { get; set; } = "Kenya";
 
     [StringLength(10, ErrorMessage = "Currency cannot exceed 10 characters.")]
-    public string? Currency { get; set; } = "KES";
+    public string? Currency { get; set; } = "USD";
 
     [StringLength(10, ErrorMessage = "Payment terms cannot exceed 10 characters.")]
     public string? PaymentTerms { get; set; } = "30";
@@ -172,6 +178,9 @@ public class Unit4SupplierDto
     [JsonPropertyName("contactPoints")]
     public List<Unit4SupplierContactPointDto>? ContactPoints { get; set; }
 
+    [JsonPropertyName("relatedValues")]
+    public List<Unit4SupplierRelatedValueDto>? RelatedValues { get; set; }
+
     [JsonIgnore]
     public string? Email => ContactPoints?.Select(c => c.AdditionalContactInfo?.Email).FirstOrDefault(v => v != null) ?? _email;
 
@@ -215,10 +224,19 @@ public sealed class Unit4SupplierInvoiceDto
 
     [JsonPropertyName("paymentTermsId")]
     public string? PaymentTermsId { get; set; }
+
+    [JsonPropertyName("paymentMethod")]
+    public string? PaymentMethod { get; set; }
 }
 
 public sealed class Unit4SupplierContactPointDto
 {
+    [JsonPropertyName("contactPointType")]
+    public string ContactPointType { get; set; } = "1";
+
+    [JsonPropertyName("sortOrder")]
+    public int SortOrder { get; set; } = 0;
+
     [JsonPropertyName("address")]
     public Unit4SupplierAddressDto? Address { get; set; }
 
@@ -227,6 +245,33 @@ public sealed class Unit4SupplierContactPointDto
 
     [JsonPropertyName("phoneNumbers")]
     public Unit4SupplierPhoneNumbersDto? PhoneNumbers { get; set; }
+}
+
+public sealed class Unit4SupplierRelatedValueDto
+{
+    [JsonPropertyName("unitValue")]
+    public decimal UnitValue { get; set; } = 0.0m;
+
+    [JsonPropertyName("relationGroup")]
+    public string? RelationGroup { get; set; } = string.Empty;
+
+    [JsonPropertyName("relationId")]
+    public string? RelationId { get; set; }
+
+    [JsonPropertyName("relationName")]
+    public string? RelationName { get; set; }
+
+    [JsonPropertyName("relatedValue")]
+    public string? RelatedValue { get; set; }
+
+    [JsonPropertyName("percentage")]
+    public decimal Percentage { get; set; } = 100.0m;
+
+    [JsonPropertyName("dateFrom")]
+    public string DateFrom { get; set; } = "1900-01-01T00:00:00.000";
+
+    [JsonPropertyName("dateTo")]
+    public string DateTo { get; set; } = "2099-12-31T00:00:00.000";
 }
 
 public sealed class Unit4SupplierAddressDto

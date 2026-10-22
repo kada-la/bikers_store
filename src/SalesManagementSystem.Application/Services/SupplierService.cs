@@ -134,6 +134,11 @@ public class SupplierService : ISupplierService
             ? supplierName[..Math.Min(supplierName.Length, 10)]
             : dto.AliasName.Trim();
 
+        var supplierGroup = !string.IsNullOrWhiteSpace(dto.SupplierGroupId) ? dto.SupplierGroupId.Trim() : "CM";
+        var paymentMethod = !string.IsNullOrWhiteSpace(dto.PaymentMethod) ? dto.PaymentMethod.Trim() : "IE";
+        var currency = !string.IsNullOrWhiteSpace(dto.Currency) ? dto.Currency.Trim() : "USD";
+        var paymentTerms = !string.IsNullOrWhiteSpace(dto.PaymentTerms) ? dto.PaymentTerms.Trim() : "30";
+
         // 1. Build Unit4 DTO payload
         var unit4Payload = new Unit4SupplierDto
         {
@@ -142,14 +147,45 @@ public class SupplierService : ISupplierService
             ExternalReference = string.IsNullOrWhiteSpace(dto.ExternalReference)
                 ? $"BIKERS-{Guid.NewGuid():N}"
                 : dto.ExternalReference.Trim(),
-            SupplierGroupId = !string.IsNullOrWhiteSpace(dto.SupplierGroupId) ? dto.SupplierGroupId.Trim() : "10",
+            SupplierGroupId = supplierGroup,
             Status = "N",
             CountryCode = "KE",
             ContactPoints = BuildContactPoints(dto),
             Invoice = new Unit4SupplierInvoiceDto
             {
-                CurrencyCode = dto.Currency?.Trim() ?? "KES",
-                PaymentTermsId = dto.PaymentTerms?.Trim() ?? "30"
+                CurrencyCode = currency,
+                PaymentTermsId = paymentTerms,
+                PaymentMethod = paymentMethod
+            },
+            RelatedValues = new List<Unit4SupplierRelatedValueDto>
+            {
+                new()
+                {
+                    RelationId = "AV",
+                    RelationName = "SUPPGRP",
+                    RelatedValue = supplierGroup,
+                    Percentage = 100.0m,
+                    DateFrom = "1900-01-01T00:00:00.000",
+                    DateTo = "2099-12-31T00:00:00.000"
+                },
+                new()
+                {
+                    RelationId = "23",
+                    RelationName = "ENTITY",
+                    RelatedValue = "CIF001",
+                    Percentage = 100.0m,
+                    DateFrom = "1900-01-01T00:00:00.000",
+                    DateTo = "2099-12-31T00:00:00.000"
+                },
+                new()
+                {
+                    RelationId = "WP43",
+                    RelationName = "INSTITUTION",
+                    RelatedValue = "A0021",
+                    Percentage = 100.0m,
+                    DateFrom = "1900-01-01T00:00:00.000",
+                    DateTo = "2099-12-31T00:00:00.000"
+                }
             }
         };
 
@@ -354,34 +390,38 @@ public class SupplierService : ISupplierService
 
     private static List<Unit4SupplierContactPointDto>? BuildContactPoints(CreateSupplierDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Email)
-            && string.IsNullOrWhiteSpace(dto.PhoneNumber)
-            && string.IsNullOrWhiteSpace(dto.Address)
-            && string.IsNullOrWhiteSpace(dto.City)
-            && string.IsNullOrWhiteSpace(dto.PostalCode))
-        {
-            return null;
-        }
+        var street = !string.IsNullOrWhiteSpace(dto.Address) ? dto.Address.Trim() : "Enterprise Road";
+        var city = !string.IsNullOrWhiteSpace(dto.City) ? dto.City.Trim() : "Nairobi";
+        var postcode = !string.IsNullOrWhiteSpace(dto.PostalCode) ? dto.PostalCode.Trim() : "00100";
+        var country = !string.IsNullOrWhiteSpace(dto.Country)
+            ? (dto.Country.Trim().Length == 2 ? dto.Country.Trim().ToUpperInvariant() : "KE")
+            : "KE";
 
         return new List<Unit4SupplierContactPointDto>
         {
             new()
             {
+                ContactPointType = "1",
+                SortOrder = 0,
                 Address = new Unit4SupplierAddressDto
                 {
-                    CountryCode = "KE",
-                    Place = dto.City?.Trim(),
-                    Postcode = dto.PostalCode?.Trim(),
-                    StreetAddress = dto.Address?.Trim()
+                    CountryCode = country,
+                    Place = city,
+                    Postcode = postcode,
+                    StreetAddress = street
                 },
-                AdditionalContactInfo = new Unit4SupplierAdditionalContactInfoDto
-                {
-                    Email = dto.Email?.Trim()
-                },
-                PhoneNumbers = new Unit4SupplierPhoneNumbersDto
-                {
-                    Telephone1 = dto.PhoneNumber?.Trim()
-                }
+                AdditionalContactInfo = !string.IsNullOrWhiteSpace(dto.Email)
+                    ? new Unit4SupplierAdditionalContactInfoDto
+                    {
+                        Email = dto.Email.Trim()
+                    }
+                    : null,
+                PhoneNumbers = !string.IsNullOrWhiteSpace(dto.PhoneNumber)
+                    ? new Unit4SupplierPhoneNumbersDto
+                    {
+                        Telephone1 = dto.PhoneNumber.Trim()
+                    }
+                    : null
             }
         };
     }
