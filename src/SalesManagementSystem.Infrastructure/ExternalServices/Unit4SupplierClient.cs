@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -291,39 +292,38 @@ public class Unit4SupplierClient : IUnit4SupplierClient
         try
         {
             var company = GetCompanyId();
+            var reportId = !string.IsNullOrWhiteSpace(_settings.SupplierReportId) ? _settings.SupplierReportId.Trim() : "2103";
             var queryParams = new List<string>
             {
-                $"offset={offset}",
-                $"limit={limit}"
+                $"companyId={Uri.EscapeDataString(!string.IsNullOrWhiteSpace(company) ? company : "GG")}",
+                $"limit={limit}",
+                $"offset={offset}"
             };
 
-            if (!string.IsNullOrWhiteSpace(company))
-            {
-                queryParams.Add($"companyId={Uri.EscapeDataString(company)}");
-            }
-
-            if (!string.IsNullOrWhiteSpace(filter))
-            {
-                queryParams.Add($"filter={Uri.EscapeDataString(filter)}");
-            }
-
-            var requestUrl = $"v1/objects/suppliers?{string.Join("&", queryParams)}";
+            var requestUrl = $"v1/informationbrowser/reports/{reportId}/results?{string.Join("&", queryParams)}";
             using var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
             ApplyAuthHeaders(request, company);
 
-            _logger.LogInformation("Sending GET request to Unit4 ERP objects: {Url}", requestUrl);
+            _logger.LogInformation("Sending GET request to Unit4 ERP Information Browser Report {ReportId}: {Url}", reportId, requestUrl);
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (response.IsSuccessStatusCode)
             {
-                var list = JsonSerializer.Deserialize<List<Unit4SupplierDto>>(responseBody, _jsonOptions) ?? new List<Unit4SupplierDto>();
+                var reportResult = JsonSerializer.Deserialize<Unit4InformationBrowserReportResult>(responseBody, _jsonOptions);
+                if (reportResult == null || reportResult.Result == null || reportResult.Result.Count == 0)
+                {
+                    return Result.Success<IReadOnlyList<Unit4SupplierDto>>(Array.Empty<Unit4SupplierDto>());
+                }
+
+                var list = ParseReportSuppliers(reportResult);
                 return Result.Success<IReadOnlyList<Unit4SupplierDto>>(list);
             }
 
+            _logger.LogWarning("Unit4 ERP Report {ReportId} returned status {StatusCode}: {ResponseBody}", reportId, response.StatusCode, responseBody);
             return Result<IReadOnlyList<Unit4SupplierDto>>.Failure(
-                $"Unit4 ERP search error {(int)response.StatusCode}: {responseBody}",
+                $"Unit4 ERP report error {(int)response.StatusCode}: {responseBody}",
                 ((int)response.StatusCode).ToString());
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -332,13 +332,129 @@ public class Unit4SupplierClient : IUnit4SupplierClient
         }
         catch (OperationCanceledException ex)
         {
-            _logger.LogWarning(ex, "Timed out calling Unit4 ERP SearchSuppliers");
+            _logger.LogWarning(ex, "Timed out calling Unit4 ERP Report {ReportId}", _settings.SupplierReportId);
             return Result<IReadOnlyList<Unit4SupplierDto>>.Failure("Unit4 ERP supplier list request timed out.", "timeout");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Exception while calling Unit4 ERP SearchSuppliers");
+            _logger.LogError(ex, "Exception while calling Unit4 ERP Report {ReportId}", _settings.SupplierReportId);
             return Result.Failure<IReadOnlyList<Unit4SupplierDto>>($"Failed to connect to Unit4 ERP: {ex.Message}");
         }
+    }
+
+    private static IReadOnlyList<Unit4SupplierDto> ParseReportSuppliers(Unit4InformationBrowserReportResult report)
+    {
+        if (report.Result == null || report.Result.Count == 0)
+            return Array.Empty<Unit4SupplierDto>();
+
+        var fields = report.Fields ?? new List<Unit4InformationBrowserField>();
+
+        // Dynamically discover column indexes based on publicPath
+        int? supplierIdIdx = FindFieldIndex(fields, "supplierId");
+        int? supplierNameIdx = FindFieldIndex(fields, "supplierName", "name");
+        int? streetAddressIdx = FindFieldIndex(fields, "streetAddress", "address");
+        int? placeIdx = FindFieldIndex(fields, "place", "city");
+        int? companyIdIdx = FindFieldIndex(fields, "companyId");
+        int? postcodeIdx = FindFieldIndex(fields, "postcode", "postalCode");
+        int? countryCodeIdx = FindFieldIndex(fields, "countryCode", "country");
+        int? emailIdx = FindFieldIndex(fields, "email", "eMail");
+        int? telephoneIdx = FindFieldIndex(fields, "telephone", "phone", "telephone1");
+        int? statusIdx = FindFieldIndex(fields, "status");
+        int? supplierGroupIdx = FindFieldIndex(fields, "supplierGroupId", "supplierGroup");
+
+        // Fallbacks for standard Report 2103 positions if publicPath was omitted or varied
+        supplierIdIdx ??= 1;
+        supplierNameIdx ??= 2;
+        streetAddressIdx ??= 5;
+        placeIdx ??= 6;
+        companyIdIdx ??= 7;
+
+        var map = new Dictionary<string, Unit4SupplierDto>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in report.Result)
+        {
+            var id = GetStringValue(row, supplierIdIdx);
+            if (string.IsNullOrWhiteSpace(id))
+                continue;
+
+            var name = GetStringValue(row, supplierNameIdx);
+            var street = GetStringValue(row, streetAddressIdx);
+            var place = GetStringValue(row, placeIdx);
+            var company = GetStringValue(row, companyIdIdx) ?? "GG";
+            var postcode = GetStringValue(row, postcodeIdx);
+            var country = GetStringValue(row, countryCodeIdx);
+            var email = GetStringValue(row, emailIdx);
+            var phone = GetStringValue(row, telephoneIdx);
+            var status = GetStringValue(row, statusIdx) ?? "N";
+            var group = GetStringValue(row, supplierGroupIdx);
+
+            if (!map.TryGetValue(id, out var supplier))
+            {
+                supplier = new Unit4SupplierDto
+                {
+                    SupplierId = id,
+                    SupplierName = !string.IsNullOrWhiteSpace(name) ? name : id,
+                    FlatAddress = street,
+                    FlatCity = place,
+                    CompanyId = company,
+                    Status = status,
+                    CountryCode = country ?? "KE",
+                    FlatEmail = email,
+                    FlatTelephone = phone,
+                    FlatPostalCode = postcode,
+                    SupplierGroupId = group
+                };
+                map[id] = supplier;
+            }
+            else
+            {
+                // Enrich existing entry if alternate contact row has address/city/email
+                if (string.IsNullOrWhiteSpace(supplier.FlatCity) && !string.IsNullOrWhiteSpace(place))
+                    supplier.FlatCity = place;
+                if (string.IsNullOrWhiteSpace(supplier.FlatAddress) && !string.IsNullOrWhiteSpace(street))
+                    supplier.FlatAddress = street;
+                if (string.IsNullOrWhiteSpace(supplier.FlatEmail) && !string.IsNullOrWhiteSpace(email))
+                    supplier.FlatEmail = email;
+                if (string.IsNullOrWhiteSpace(supplier.FlatTelephone) && !string.IsNullOrWhiteSpace(phone))
+                    supplier.FlatTelephone = phone;
+                if (string.IsNullOrWhiteSpace(supplier.FlatPostalCode) && !string.IsNullOrWhiteSpace(postcode))
+                    supplier.FlatPostalCode = postcode;
+            }
+        }
+
+        return map.Values.ToList();
+    }
+
+    private static int? FindFieldIndex(List<Unit4InformationBrowserField> fields, params string[] patterns)
+    {
+        foreach (var field in fields)
+        {
+            if (string.IsNullOrWhiteSpace(field.PublicPath)) continue;
+            foreach (var pattern in patterns)
+            {
+                if (field.PublicPath.Equals(pattern, StringComparison.OrdinalIgnoreCase) ||
+                    field.PublicPath.EndsWith("/" + pattern, StringComparison.OrdinalIgnoreCase) ||
+                    field.PublicPath.Contains(pattern, StringComparison.OrdinalIgnoreCase))
+                {
+                    return field.Index;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static string? GetStringValue(Dictionary<string, JsonElement> row, int? index)
+    {
+        if (index == null || !row.TryGetValue(index.Value.ToString(), out var elem))
+            return null;
+
+        return elem.ValueKind switch
+        {
+            JsonValueKind.String => string.IsNullOrWhiteSpace(elem.GetString()) ? null : elem.GetString()!.Trim(),
+            JsonValueKind.Number => elem.ToString(),
+            JsonValueKind.True => "true",
+            JsonValueKind.False => "false",
+            _ => null
+        };
     }
 }

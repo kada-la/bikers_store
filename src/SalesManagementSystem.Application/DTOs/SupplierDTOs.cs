@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace SalesManagementSystem.Application.DTOs;
@@ -302,3 +303,39 @@ public sealed class Unit4SupplierPhoneNumbersDto
 }
 
 public record SupplierLookupDto(string SupplierId, string SupplierName, string? City, bool IsActive);
+
+/// <summary>
+/// Result envelope for Unit4 Information Browser Reports (e.g. GET /v1/informationbrowser/reports/{reportId}/results).
+/// </summary>
+public sealed class Unit4InformationBrowserReportResult
+{
+    [JsonPropertyName("successful")]
+    public bool Successful { get; set; }
+
+    [JsonPropertyName("resultCount")]
+    public int ResultCount { get; set; }
+
+    [JsonPropertyName("fields")]
+    public List<Unit4InformationBrowserField>? Fields { get; set; }
+
+    [JsonPropertyName("result")]
+    public List<Dictionary<string, JsonElement>>? Result { get; set; }
+}
+
+public sealed class Unit4InformationBrowserField
+{
+    [JsonPropertyName("index")]
+    public int Index { get; set; }
+
+    [JsonPropertyName("publicPath")]
+    public string PublicPath { get; set; } = string.Empty;
+
+    [JsonPropertyName("isDescription")]
+    public bool IsDescription { get; set; }
+
+    [JsonPropertyName("propertyKey")]
+    public string? PropertyKey { get; set; }
+
+    [JsonPropertyName("columnKey")]
+    public string? ColumnKey { get; set; }
+}
