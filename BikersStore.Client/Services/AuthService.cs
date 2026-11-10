@@ -1,7 +1,9 @@
 using System;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.JSInterop;
 using SalesManagementSystem.Application.DTOs;
 
@@ -11,19 +13,22 @@ public class AuthService
 {
     private readonly HttpClient _http;
     private readonly IJSRuntime _js;
+    private readonly string _defaultClient;
 
     public event Action? OnChange;
 
     public string? Username { get; private set; }
-    public string Client { get; private set; } = "GG";
-    public string? Password { get; private set; }
-    public bool IsAuthenticated => !string.IsNullOrWhiteSpace(Username);
+    public string Client { get; private set; }
+    public string? Token { get; private set; }
+    public bool IsAuthenticated => !string.IsNullOrWhiteSpace(Username) && !string.IsNullOrWhiteSpace(Token);
     public bool IsInitialized { get; private set; }
 
-    public AuthService(HttpClient http, IJSRuntime js)
+    public AuthService(HttpClient http, IJSRuntime js, IConfiguration configuration)
     {
         _http = http;
         _js = js;
+        _defaultClient = configuration["Unit4:CompanyId"] ?? configuration["Unit4:DefaultClient"] ?? string.Empty;
+        Client = _defaultClient;
     }
 
     public async Task InitializeAsync()
@@ -32,16 +37,16 @@ public class AuthService
 
         try
         {
-            var storedUser = await _js.InvokeAsync<string?>("localStorage.getItem", "unit4_user");
-            var storedClient = await _js.InvokeAsync<string?>("localStorage.getItem", "unit4_client");
-            var storedPass = await _js.InvokeAsync<string?>("sessionStorage.getItem", "unit4_pass");
+            var storedUser = await _js.InvokeAsync<string?>("sessionStorage.getItem", "unit4_user");
+            var storedClient = await _js.InvokeAsync<string?>("sessionStorage.getItem", "unit4_client");
+            var storedToken = await _js.InvokeAsync<string?>("sessionStorage.getItem", "unit4_jwt");
 
-            if (!string.IsNullOrWhiteSpace(storedUser))
+            if (!string.IsNullOrWhiteSpace(storedUser) && !string.IsNullOrWhiteSpace(storedToken))
             {
                 Username = storedUser;
-                Client = !string.IsNullOrWhiteSpace(storedClient) ? storedClient : "GG";
-                Password = storedPass;
-                ApplyHeaders();
+                Client = !string.IsNullOrWhiteSpace(storedClient) ? storedClient : _defaultClient;
+                Token = storedToken;
+                ApplyBearerHeader();
             }
         }
         catch
@@ -67,26 +72,31 @@ public class AuthService
             }
 
             var result = await response.Content.ReadFromJsonAsync<Unit4UserDto>();
-            if (result == null || !result.IsAuthenticated)
+            if (result == null || !result.IsAuthenticated || string.IsNullOrWhiteSpace(result.Token))
             {
-                return (false, "Authentication was not confirmed by the server.");
+                return (false, "Authentication token was not issued by the server.");
             }
 
             Username = result.Username;
-            Client = !string.IsNullOrWhiteSpace(result.Client) ? result.Client : "GG";
-            Password = loginDto.Password;
+            Client = !string.IsNullOrWhiteSpace(result.Client) ? result.Client : _defaultClient;
+            Token = result.Token;
 
-            ApplyHeaders();
+            ApplyBearerHeader();
 
             try
             {
-                await _js.InvokeVoidAsync("localStorage.setItem", "unit4_user", Username);
-                await _js.InvokeVoidAsync("localStorage.setItem", "unit4_client", Client);
-                await _js.InvokeVoidAsync("sessionStorage.setItem", "unit4_pass", Password ?? string.Empty);
+                // Clean up any legacy plaintext keys if present
+                await _js.InvokeVoidAsync("localStorage.removeItem", "unit4_user");
+                await _js.InvokeVoidAsync("localStorage.removeItem", "unit4_client");
+                await _js.InvokeVoidAsync("sessionStorage.removeItem", "unit4_pass");
+
+                await _js.InvokeVoidAsync("sessionStorage.setItem", "unit4_user", Username);
+                await _js.InvokeVoidAsync("sessionStorage.setItem", "unit4_client", Client);
+                await _js.InvokeVoidAsync("sessionStorage.setItem", "unit4_jwt", Token);
             }
             catch
             {
-                // In case local storage is disabled
+                // In case session storage is disabled
             }
 
             NotifyStateChanged();
@@ -101,18 +111,19 @@ public class AuthService
     public async Task LogoutAsync()
     {
         Username = null;
-        Password = null;
-        Client = "GG";
+        Token = null;
+        Client = _defaultClient;
 
-        _http.DefaultRequestHeaders.Remove("X-Unit4-Username");
-        _http.DefaultRequestHeaders.Remove("X-Unit4-Password");
-        _http.DefaultRequestHeaders.Remove("X-Unit4-Client");
+        _http.DefaultRequestHeaders.Authorization = null;
 
         try
         {
             await _js.InvokeVoidAsync("localStorage.removeItem", "unit4_user");
             await _js.InvokeVoidAsync("localStorage.removeItem", "unit4_client");
             await _js.InvokeVoidAsync("sessionStorage.removeItem", "unit4_pass");
+            await _js.InvokeVoidAsync("sessionStorage.removeItem", "unit4_user");
+            await _js.InvokeVoidAsync("sessionStorage.removeItem", "unit4_client");
+            await _js.InvokeVoidAsync("sessionStorage.removeItem", "unit4_jwt");
         }
         catch
         {
@@ -122,24 +133,11 @@ public class AuthService
         NotifyStateChanged();
     }
 
-    private void ApplyHeaders()
+    private void ApplyBearerHeader()
     {
-        if (!string.IsNullOrWhiteSpace(Username))
+        if (!string.IsNullOrWhiteSpace(Token))
         {
-            _http.DefaultRequestHeaders.Remove("X-Unit4-Username");
-            _http.DefaultRequestHeaders.Add("X-Unit4-Username", Username);
-        }
-
-        if (!string.IsNullOrWhiteSpace(Password))
-        {
-            _http.DefaultRequestHeaders.Remove("X-Unit4-Password");
-            _http.DefaultRequestHeaders.Add("X-Unit4-Password", Password);
-        }
-
-        if (!string.IsNullOrWhiteSpace(Client))
-        {
-            _http.DefaultRequestHeaders.Remove("X-Unit4-Client");
-            _http.DefaultRequestHeaders.Add("X-Unit4-Client", Client);
+            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token);
         }
     }
 

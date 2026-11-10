@@ -97,11 +97,15 @@
 
                             @if (User.Identity?.IsAuthenticated == true)
                             {
+                                var userClient = User.FindFirst("Client")?.Value;
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="badge bg-light text-dark border px-2 py-2 d-flex align-items-center gap-1 fs-7">
                                         <i class="bi bi-person-fill text-primary"></i>
                                         <strong>@User.Identity.Name</strong>
-                                        <span class="text-muted">(@(User.FindFirst("Client")?.Value ?? "GG"))</span>
+                                        @if (!string.IsNullOrWhiteSpace(userClient))
+                                        {
+                                            <span class="text-muted">(@userClient)</span>
+                                        }
                                     </span>
                                     <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline mb-0">
                                         @Html.AntiForgeryToken()
@@ -154,11 +158,6 @@
             <div
                 class="container-fluid px-4 d-flex flex-column flex-sm-row align-items-center justify-content-between text-sm">
                 <span>&copy; 2026 <strong>BikersStore Sales Management System</strong> &bull; CIFOR-ICRAF Internship</span>
-                <!-- <div class="d-flex gap-3 mt-2 mt-sm-0">
-                    <span class="badge bg-light text-secondary border">Clean Architecture</span>
-                    <span class="badge bg-light text-secondary border">.NET 10 LTS</span>
-                    <span class="badge bg-light text-secondary border">EF Core &amp; SQL Server</span>
-                </div> -->
             </div>
         </footer>
 

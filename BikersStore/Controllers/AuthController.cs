@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SalesManagementSystem.Application.Common;
 using SalesManagementSystem.Application.DTOs;
 using SalesManagementSystem.Application.Interfaces;
 
@@ -17,11 +19,16 @@ public class AuthController : Controller
 {
     private readonly IUnit4AuthService _authService;
     private readonly IUnit4SessionContext _sessionContext;
+    private readonly Unit4Settings _settings;
 
-    public AuthController(IUnit4AuthService authService, IUnit4SessionContext sessionContext)
+    public AuthController(
+        IUnit4AuthService authService,
+        IUnit4SessionContext sessionContext,
+        Unit4Settings settings)
     {
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _sessionContext = sessionContext ?? throw new ArgumentNullException(nameof(sessionContext));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }
 
     [HttpGet]
@@ -36,7 +43,7 @@ public class AuthController : Controller
         ViewData["ReturnUrl"] = returnUrl;
         var model = new Unit4LoginDto
         {
-            Client = !string.IsNullOrWhiteSpace(_sessionContext.Client) ? _sessionContext.Client : "GG",
+            Client = !string.IsNullOrWhiteSpace(_sessionContext.Client) ? _sessionContext.Client : _settings.CompanyId,
             AuthMode = "Unit4 application authentication"
         };
         return View(model);
@@ -45,9 +52,15 @@ public class AuthController : Controller
     [HttpPost]
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("AuthRateLimit")]
     public async Task<IActionResult> Login(Unit4LoginDto model, string? returnUrl = null, CancellationToken cancellationToken = default)
     {
         ViewData["ReturnUrl"] = returnUrl;
+
+        if (string.IsNullOrWhiteSpace(model.Client))
+        {
+            model.Client = _settings.CompanyId;
+        }
 
         if (!ModelState.IsValid)
         {
@@ -80,7 +93,7 @@ public class AuthController : Controller
             new ClaimsPrincipal(claimsIdentity),
             authProperties);
 
-        // Store active session credentials on the server session
+        // Store active session credentials on the server session (encrypted via DataProtection)
         _sessionContext.Username = result.Value.Username;
         _sessionContext.Password = model.Password;
         _sessionContext.Client = result.Value.Client;
