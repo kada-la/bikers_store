@@ -2,6 +2,8 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+using SalesManagementSystem.Application.Common;
 using SalesManagementSystem.Application.Interfaces;
 using SalesManagementSystem.Infrastructure.Persistence;
 
@@ -24,8 +26,9 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         // Configure Unit4 ERP Options and Typed HttpClient
-        services.Configure<SalesManagementSystem.Application.Common.Unit4Settings>(
-            configuration.GetSection(SalesManagementSystem.Application.Common.Unit4Settings.SectionName));
+        services.Configure<Unit4Settings>(
+            configuration.GetSection(Unit4Settings.SectionName));
+        services.AddSingleton(sp => sp.GetRequiredService<IOptions<Unit4Settings>>().Value);
 
         services.AddHttpClient<IUnit4SupplierClient, SalesManagementSystem.Infrastructure.ExternalServices.Unit4SupplierClient>(client =>
             client.Timeout = TimeSpan.FromSeconds(30));

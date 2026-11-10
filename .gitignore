@@ -39,6 +39,11 @@ ScaffoldingReadMe.txt
 # dotenv environment variables file
 .env
 
+# Blazor Client local runtime configuration (contains environment-specific API base URLs)
+BikersStore.Client/wwwroot/appsettings.json
+BikersStore.Client/wwwroot/appsettings.*.json
+!BikersStore.Client/wwwroot/appsettings.example.json
+
 # Others
 ~$*
 *~

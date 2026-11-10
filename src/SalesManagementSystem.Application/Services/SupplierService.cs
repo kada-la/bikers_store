@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using SalesManagementSystem.Application.Common;
 using SalesManagementSystem.Application.DTOs;
 using SalesManagementSystem.Application.Interfaces;
 using SalesManagementSystem.Domain.Common;
@@ -14,13 +15,16 @@ public class SupplierService : ISupplierService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUnit4SupplierClient _unit4Client;
+    private readonly Unit4Settings _settings;
 
     public SupplierService(
         IUnitOfWork unitOfWork,
-        IUnit4SupplierClient unit4Client)
+        IUnit4SupplierClient unit4Client,
+        Unit4Settings settings)
     {
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
         _unit4Client = unit4Client ?? throw new ArgumentNullException(nameof(unit4Client));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }
 
     public async Task<Result<IReadOnlyList<SupplierListDto>>> GetAllAsync(bool liveErp = false, int offset = 0, int limit = 50, CancellationToken cancellationToken = default)
@@ -139,6 +143,45 @@ public class SupplierService : ISupplierService
         var currency = !string.IsNullOrWhiteSpace(dto.Currency) ? dto.Currency.Trim() : "USD";
         var paymentTerms = !string.IsNullOrWhiteSpace(dto.PaymentTerms) ? dto.PaymentTerms.Trim() : "30";
 
+        var relatedValues = new List<Unit4SupplierRelatedValueDto>
+        {
+            new()
+            {
+                RelationId = "AV",
+                RelationName = "SUPPGRP",
+                RelatedValue = supplierGroup,
+                Percentage = 100.0m,
+                DateFrom = "1900-01-01T00:00:00.000",
+                DateTo = "2099-12-31T00:00:00.000"
+            }
+        };
+
+        if (!string.IsNullOrWhiteSpace(_settings.DefaultEntityRelationValue))
+        {
+            relatedValues.Add(new Unit4SupplierRelatedValueDto
+            {
+                RelationId = "23",
+                RelationName = "ENTITY",
+                RelatedValue = _settings.DefaultEntityRelationValue.Trim(),
+                Percentage = 100.0m,
+                DateFrom = "1900-01-01T00:00:00.000",
+                DateTo = "2099-12-31T00:00:00.000"
+            });
+        }
+
+        if (!string.IsNullOrWhiteSpace(_settings.DefaultInstitutionRelationValue))
+        {
+            relatedValues.Add(new Unit4SupplierRelatedValueDto
+            {
+                RelationId = "WP43",
+                RelationName = "INSTITUTION",
+                RelatedValue = _settings.DefaultInstitutionRelationValue.Trim(),
+                Percentage = 100.0m,
+                DateFrom = "1900-01-01T00:00:00.000",
+                DateTo = "2099-12-31T00:00:00.000"
+            });
+        }
+
         // 1. Build Unit4 DTO payload
         var unit4Payload = new Unit4SupplierDto
         {
@@ -157,36 +200,7 @@ public class SupplierService : ISupplierService
                 PaymentTermsId = paymentTerms,
                 PaymentMethod = paymentMethod
             },
-            RelatedValues = new List<Unit4SupplierRelatedValueDto>
-            {
-                new()
-                {
-                    RelationId = "AV",
-                    RelationName = "SUPPGRP",
-                    RelatedValue = supplierGroup,
-                    Percentage = 100.0m,
-                    DateFrom = "1900-01-01T00:00:00.000",
-                    DateTo = "2099-12-31T00:00:00.000"
-                },
-                new()
-                {
-                    RelationId = "23",
-                    RelationName = "ENTITY",
-                    RelatedValue = "CIF001",
-                    Percentage = 100.0m,
-                    DateFrom = "1900-01-01T00:00:00.000",
-                    DateTo = "2099-12-31T00:00:00.000"
-                },
-                new()
-                {
-                    RelationId = "WP43",
-                    RelationName = "INSTITUTION",
-                    RelatedValue = "A0021",
-                    Percentage = 100.0m,
-                    DateFrom = "1900-01-01T00:00:00.000",
-                    DateTo = "2099-12-31T00:00:00.000"
-                }
-            }
+            RelatedValues = relatedValues
         };
 
         // 2. Post to Unit4 ERP

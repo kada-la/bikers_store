@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using SalesManagementSystem.Application.Common;
 using SalesManagementSystem.Application.DTOs;
 using SalesManagementSystem.Application.Interfaces;
 using SalesManagementSystem.Domain.Common;
@@ -11,13 +12,16 @@ public class Unit4AuthService : IUnit4AuthService
 {
     private readonly IUnit4SupplierClient _unit4Client;
     private readonly IUnit4SessionContext _sessionContext;
+    private readonly Unit4Settings _settings;
 
     public Unit4AuthService(
         IUnit4SupplierClient unit4Client,
-        IUnit4SessionContext sessionContext)
+        IUnit4SessionContext sessionContext,
+        Unit4Settings settings)
     {
         _unit4Client = unit4Client ?? throw new ArgumentNullException(nameof(unit4Client));
         _sessionContext = sessionContext ?? throw new ArgumentNullException(nameof(sessionContext));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
     }
 
     public async Task<Result<Unit4UserDto>> ValidateAndLoginAsync(Unit4LoginDto loginDto, CancellationToken cancellationToken = default)
@@ -29,7 +33,12 @@ public class Unit4AuthService : IUnit4AuthService
 
         var client = !string.IsNullOrWhiteSpace(loginDto.Client)
             ? loginDto.Client.Trim()
-            : "GG";
+            : _settings.CompanyId.Trim();
+
+        if (string.IsNullOrWhiteSpace(client))
+        {
+            return Result.Failure<Unit4UserDto>("Unit4 client/company code is required.");
+        }
 
         var username = loginDto.Username.Trim();
         var password = loginDto.Password;
