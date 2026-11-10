@@ -1,0 +1,552 @@
+﻿@page "/reports"
+@page "/reports/{Tab}"
+@using InventoryManagementSystem.Application.DTOs
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Executive Management Reports</PageTitle>
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-bar-chart-line text-primary me-2"></i> Management Reports Hub</h1>
+        <p class="text-muted mb-0">System-driven reporting to support strategic purchasing, regional expansion, and customer loyalty.</p>
+    </div>
+    <div class="dropdown">
+        <button class="btn btn-outline-dark dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-download"></i> Export Data (CSV)
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li><a class="dropdown-item" href="@($"{Http.BaseAddress}api/reports/export/summary")" target="_blank"><i class="bi bi-file-earmark-spreadsheet me-2"></i> Sales Summary</a></li>
+            <li><a class="dropdown-item" href="@($"{Http.BaseAddress}api/reports/export/categories")" target="_blank"><i class="bi bi-file-earmark-spreadsheet me-2"></i> Category Revenue</a></li>
+            <li><a class="dropdown-item" href="@($"{Http.BaseAddress}api/reports/export/customers")" target="_blank"><i class="bi bi-file-earmark-spreadsheet me-2"></i> Top Customers</a></li>
+            <li><a class="dropdown-item" href="@($"{Http.BaseAddress}api/reports/export/counties")" target="_blank"><i class="bi bi-file-earmark-spreadsheet me-2"></i> County Sales</a></li>
+            <li><a class="dropdown-item" href="@($"{Http.BaseAddress}api/reports/export/topproducts")" target="_blank"><i class="bi bi-file-earmark-spreadsheet me-2"></i> Top Products</a></li>
+        </ul>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <span class="spinner-border text-primary" role="status"></span>
+        <span class="ms-3 text-muted">Preparing reports...</span>
+    </div>
+}
+else if (report is not null)
+{
+    <!-- Nav Pills for Fast Module Switch -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body p-2">
+            <ul class="nav nav-pills gap-1 flex-nowrap overflow-auto">
+                <li class="nav-item">
+                    <a class="nav-link fw-semibold text-nowrap @(activeTab == "overview" ? "active" : "text-dark")" href="/reports">
+                        <i class="bi bi-grid me-1"></i> Overview
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link fw-semibold text-nowrap @(activeTab == "daily" ? "active" : "text-dark")" href="/reports/daily">
+                        <i class="bi bi-calendar-day me-1"></i> Daily Sales
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link fw-semibold text-nowrap @(activeTab == "monthly" ? "active" : "text-dark")" href="/reports/monthly">
+                        <i class="bi bi-calendar-month me-1"></i> Monthly Sales
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link fw-semibold text-nowrap @(activeTab == "products" ? "active" : "text-dark")" href="/reports/topproducts">
+                        <i class="bi bi-star me-1"></i> Top Products
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link fw-semibold text-nowrap @(activeTab == "customers" ? "active" : "text-dark")" href="/reports/customersales">
+                        <i class="bi bi-person-check me-1"></i> Customer Spend
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link fw-semibold text-nowrap @(activeTab == "categories" ? "active" : "text-dark")" href="/reports/categoryrevenue">
+                        <i class="bi bi-pie-chart me-1"></i> Category Revenue
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link fw-semibold text-nowrap @(activeTab == "counties" ? "active" : "text-dark")" href="/reports/countysales">
+                        <i class="bi bi-geo-alt me-1"></i> County Performance
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    @if (activeTab == "overview")
+    {
+        <!-- Key Figures Header Banner -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+                    <span class="text-uppercase text-muted fs-7 fw-semibold">Aggregate Gross Revenue</span>
+                    <h2 class="fw-bold text-success mt-1 mb-0">KES @report.TotalRevenue.ToString("N2")</h2>
+                    <small class="text-muted mt-2 d-block"><i class="bi bi-check-circle"></i> Computed from all sales transactions</small>
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white">
+                    <span class="text-uppercase text-muted fs-7 fw-semibold">Total Product Units Dispatched</span>
+                    <h2 class="fw-bold text-primary mt-1 mb-0">@report.TotalUnitsSold units</h2>
+                    <small class="text-muted mt-2 d-block"><i class="bi bi-box-seam"></i> Dispatched across all completed orders</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visual Reports Row -->
+        <div class="row g-4 mb-4">
+            <!-- Category Revenue Bar Chart -->
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm rounded-3 h-100">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title fw-bold mb-0 text-dark">
+                            <i class="bi bi-tags text-primary me-2"></i> Report 1: Revenue by Category
+                        </h5>
+                        <a href="/reports/categoryrevenue" class="btn btn-sm btn-outline-primary">Details</a>
+                    </div>
+                    <div class="card-body p-4">
+                        <canvas id="categoryBarChart" style="max-height: 280px;"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Customers Spenders Bar Chart -->
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm rounded-3 h-100">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title fw-bold mb-0 text-dark">
+                            <i class="bi bi-people text-success me-2"></i> Report 2: Top Customers by Spend
+                        </h5>
+                        <a href="/reports/customersales" class="btn btn-sm btn-outline-primary">Details</a>
+                    </div>
+                    <div class="card-body p-4">
+                        <canvas id="topCustomersBarChart" style="max-height: 280px;"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- County Performance & Sales Summary View -->
+        <div class="row g-4 mb-4 pb-2">
+            <!-- County Performance Table -->
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title fw-bold mb-0 text-dark">
+                            <i class="bi bi-geo-alt text-danger me-2"></i> Report 3: Sales by County
+                        </h5>
+                        <a href="/reports/countysales" class="btn btn-sm btn-outline-primary">Full Report</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>County</th>
+                                    <th class="text-center">Orders</th>
+                                    <th class="text-end">Total Revenue (KES)</th>
+                                    <th class="text-end">Avg Line Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var c in report.CountySales)
+                                {
+                                    <tr>
+                                        <td class="fw-bold">@c.County</td>
+                                        <td class="text-center"><span class="badge bg-light text-dark border">@c.TransactionCount</span></td>
+                                        <td class="text-end fw-bold text-success">@c.TotalRevenue.ToString("N2")</td>
+                                        <td class="text-end text-muted">@c.AvgLineValue.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SQL View store.vw_sales_summary Sample -->
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title fw-bold mb-0 text-dark">
+                            <i class="bi bi-table text-info me-2"></i> Sales Summary (<code>store.vw_sales_summary</code>)
+                        </h5>
+                        <span class="badge bg-light text-secondary border">SQL View</span>
+                    </div>
+                    <div class="table-responsive" style="max-height: 380px;">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="sticky-top bg-light">
+                                <tr>
+                                    <th>Sale #</th>
+                                    <th>Customer</th>
+                                    <th>Product</th>
+                                    <th class="text-center">Qty</th>
+                                    <th class="text-end">Amount (KES)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var v in report.SalesSummaries.Take(8))
+                                {
+                                    <tr>
+                                        <td><span class="badge bg-light text-muted border">#@v.SaleId</span></td>
+                                        <td class="fw-semibold">@v.CustomerName</td>
+                                        <td class="text-muted">@v.ProductName</td>
+                                        <td class="text-center">@v.Quantity</td>
+                                        <td class="text-end fw-bold text-dark">@((v.TotalSaleAmount ?? 0).ToString("N2"))</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else if (activeTab == "daily")
+    {
+        <div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-calendar-day text-primary me-2"></i> Daily Sales Report
+                </h5>
+                <a class="btn btn-sm btn-outline-dark" href="@($"{Http.BaseAddress}api/reports/export/summary")" target="_blank">
+                    <i class="bi bi-download me-1"></i> Export CSV
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th class="text-center">Transactions</th>
+                            <th class="text-center">Units Sold</th>
+                            <th class="text-end">Total Revenue (KES)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (report.DailySales.Any())
+                        {
+                            @foreach (var d in report.DailySales.OrderByDescending(x => x.Date))
+                            {
+                                <tr>
+                                    <td class="fw-semibold"><i class="bi bi-calendar3 me-2 text-muted"></i>@d.Date.ToString("MMMM dd, yyyy (ddd)")</td>
+                                    <td class="text-center"><span class="badge bg-light text-dark border">@d.TransactionCount</span></td>
+                                    <td class="text-center"><span class="badge bg-primary-subtle text-primary">@d.UnitsSold units</span></td>
+                                    <td class="text-end fw-bold text-success">KES @d.TotalRevenue.ToString("N2")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted">No daily sales data available in the last 30 days.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else if (activeTab == "monthly")
+    {
+        <div class="card border-0 shadow-sm rounded-3 mb-4">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-calendar-month text-primary me-2"></i> Monthly Revenue Trajectory
+                </h5>
+                <a class="btn btn-sm btn-outline-dark" href="@($"{Http.BaseAddress}api/reports/export/summary")" target="_blank">
+                    <i class="bi bi-download me-1"></i> Export CSV
+                </a>
+            </div>
+            <div class="card-body p-4">
+                <canvas id="monthlyChart" style="max-height: 280px;"></canvas>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Period</th>
+                            <th class="text-center">Transactions</th>
+                            <th class="text-center">Units Sold</th>
+                            <th class="text-end">Revenue (KES)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in report.MonthlySales.OrderByDescending(x => x.Year).ThenByDescending(x => x.Month))
+                        {
+                            <tr>
+                                <td class="fw-bold"><i class="bi bi-calendar2-check me-2 text-primary"></i>@m.MonthName</td>
+                                <td class="text-center"><span class="badge bg-light text-dark border">@m.TransactionCount</span></td>
+                                <td class="text-center"><span class="badge bg-primary-subtle text-primary">@m.UnitsSold units</span></td>
+                                <td class="text-end fw-bold text-success">KES @m.TotalRevenue.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else if (activeTab == "products")
+    {
+        <div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-star-fill text-warning me-2"></i> Top-Selling Products
+                </h5>
+                <a class="btn btn-sm btn-outline-dark" href="@($"{Http.BaseAddress}api/reports/export/topproducts")" target="_blank">
+                    <i class="bi bi-download me-1"></i> Export CSV
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th class="text-center">Units Sold</th>
+                            <th class="text-end">Total Revenue (KES)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ int rank = 1; }
+                        @foreach (var p in report.TopSellingProducts)
+                        {
+                            <tr>
+                                <td>
+                                    @if (rank == 1)
+                                    {
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-trophy-fill me-1"></i> #1</span>
+                                    }
+                                    else if (rank == 2)
+                                    {
+                                        <span class="badge bg-secondary text-white">#2</span>
+                                    }
+                                    else if (rank == 3)
+                                    {
+                                        <span class="badge bg-bronze text-white" style="background-color: #cd7f32;">#3</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-dark border">#@rank</span>
+                                    }
+                                </td>
+                                <td class="fw-bold">@p.ProductName</td>
+                                <td><span class="badge bg-light text-dark border">@p.CategoryName</span></td>
+                                <td class="text-center"><span class="badge bg-primary-subtle text-primary fw-semibold">@p.UnitsSold units</span></td>
+                                <td class="text-end fw-bold text-success">KES @p.TotalRevenue.ToString("N2")</td>
+                            </tr>
+                            rank++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else if (activeTab == "customers")
+    {
+        <div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-people-fill text-primary me-2"></i> Sales by Customer (Top Spenders)
+                </h5>
+                <a class="btn btn-sm btn-outline-dark" href="@($"{Http.BaseAddress}api/reports/export/customers")" target="_blank">
+                    <i class="bi bi-download me-1"></i> Export CSV
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Customer Name</th>
+                            <th>Location</th>
+                            <th class="text-center">Transactions</th>
+                            <th class="text-end">Total Spend (KES)</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{ int rank = 1; }
+                        @foreach (var c in report.TopCustomers)
+                        {
+                            <tr>
+                                <td><span class="badge bg-light text-dark border">#@rank</span></td>
+                                <td>
+                                    <a href="@($"/customers/details/{c.CustomerId}")" class="fw-bold text-dark text-decoration-none hover-primary">
+                                        @c.CustomerName
+                                    </a>
+                                </td>
+                                <td class="text-muted">@(string.IsNullOrWhiteSpace(c.City) ? "—" : c.City), @(string.IsNullOrWhiteSpace(c.Country) ? "Kenya" : c.Country)</td>
+                                <td class="text-center"><span class="badge bg-primary-subtle text-primary fw-semibold">@c.TransactionCount orders</span></td>
+                                <td class="text-end fw-bold text-success fs-6">KES @c.TotalSpend.ToString("N2")</td>
+                                <td class="text-end">
+                                    <a href="@($"/customers/details/{c.CustomerId}")" class="btn btn-sm btn-outline-primary">Profile</a>
+                                </td>
+                            </tr>
+                            rank++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else if (activeTab == "categories")
+    {
+        <div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-tags-fill text-primary me-2"></i> Revenue by Product Category
+                </h5>
+                <a class="btn btn-sm btn-outline-dark" href="@($"{Http.BaseAddress}api/reports/export/categories")" target="_blank">
+                    <i class="bi bi-download me-1"></i> Export CSV
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Category Name</th>
+                            <th class="text-center">Line Items Sold</th>
+                            <th class="text-center">Units Sold</th>
+                            <th class="text-end">Total Revenue (KES)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cat in report.CategoryRevenues)
+                        {
+                            <tr>
+                                <td class="fw-bold text-dark"><i class="bi bi-tag me-2 text-primary"></i>@cat.CategoryName</td>
+                                <td class="text-center"><span class="badge bg-light text-dark border">@cat.LineItemsSold lines</span></td>
+                                <td class="text-center"><span class="badge bg-primary-subtle text-primary fw-semibold">@cat.UnitsSold units</span></td>
+                                <td class="text-end fw-bold text-success fs-6">KES @cat.TotalRevenue.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else if (activeTab == "counties")
+    {
+        <div class="card border-0 shadow-sm rounded-3 mb-4 pb-2">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-geo-alt-fill text-danger me-2"></i> Sales Performance by County
+                </h5>
+                <a class="btn btn-sm btn-outline-dark" href="@($"{Http.BaseAddress}api/reports/export/counties")" target="_blank">
+                    <i class="bi bi-download me-1"></i> Export CSV
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>County</th>
+                            <th class="text-center">Transactions</th>
+                            <th class="text-end">Total Revenue (KES)</th>
+                            <th class="text-end">Avg Line Value (KES)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in report.CountySales)
+                        {
+                            <tr>
+                                <td class="fw-bold text-dark"><i class="bi bi-pin-map-fill me-2 text-danger"></i>@c.County</td>
+                                <td class="text-center"><span class="badge bg-light text-dark border">@c.TransactionCount orders</span></td>
+                                <td class="text-end fw-bold text-success fs-6">KES @c.TotalRevenue.ToString("N2")</td>
+                                <td class="text-end text-muted">KES @c.AvgLineValue.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public string? Tab { get; set; }
+    private ReportsHubDto? report;
+    private string activeTab = "overview";
+    private bool isLoading = true;
+    private string? errorMessage;
+    private bool shouldRenderCharts;
+
+    protected override void OnParametersSet()
+    {
+        activeTab = (Tab?.ToLowerInvariant()) switch
+        {
+            "daily" => "daily",
+            "monthly" => "monthly",
+            "topproducts" or "products" => "products",
+            "customersales" or "customers" => "customers",
+            "categoryrevenue" or "categories" => "categories",
+            "countysales" or "counties" => "counties",
+            _ => "overview"
+        };
+
+        shouldRenderCharts = true;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        try
+        {
+            using var response = await Http.GetAsync("api/reports");
+            if (!response.IsSuccessStatusCode)
+            {
+                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                return;
+            }
+            report = await response.Content.ReadFromJsonAsync<ReportsHubDto>() ?? throw new InvalidOperationException("Reports response was empty.");
+            shouldRenderCharts = true;
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Could not load reports: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (shouldRenderCharts && report is not null)
+        {
+            shouldRenderCharts = false;
+
+            if (activeTab == "overview")
+            {
+                var catLabels = report.CategoryRevenues.Select(c => c.CategoryName).ToArray();
+                var catData = report.CategoryRevenues.Select(c => c.TotalRevenue).ToArray();
+                var custLabels = report.TopCustomers.Select(c => c.CustomerName).ToArray();
+                var custData = report.TopCustomers.Select(c => c.TotalSpend).ToArray();
+
+                await JSRuntime.InvokeVoidAsync("renderReportsOverviewCharts", catLabels, catData, custLabels, custData);
+            }
+            else if (activeTab == "monthly")
+            {
+                var monthLabels = report.MonthlySales.Select(m => m.MonthName).ToArray();
+                var monthData = report.MonthlySales.Select(m => m.TotalRevenue).ToArray();
+
+                await JSRuntime.InvokeVoidAsync("renderMonthlyReportChart", monthLabels, monthData);
+            }
+        }
+    }
+}

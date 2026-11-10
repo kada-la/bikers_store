@@ -1,0 +1,197 @@
+﻿@page "/suppliers/edit/{Id}"
+@using InventoryManagementSystem.Application.DTOs
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Edit Supplier</PageTitle>
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-pencil-square text-primary me-2"></i> Edit Supplier</h1>
+        <p class="text-muted mb-0">Update the local supplier record.</p>
+    </div>
+    <a href="/suppliers" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+        <i class="bi bi-arrow-left"></i> Back to Suppliers
+    </a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4 d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill fs-5 text-danger"></i>
+        <div class="fw-medium">@errorMessage</div>
+        <button type="button" class="btn-close ms-auto" @onclick="() => errorMessage = null"></button>
+    </div>
+}
+
+@if (isLoading)
+{
+    <div class="d-flex justify-content-center align-items-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading supplier...</span>
+        </div>
+        <span class="ms-3 text-muted align-self-center">Loading supplier...</span>
+    </div>
+}
+else if (formModel == null)
+{
+    <div class="alert alert-warning">Supplier not found. <a href="/suppliers" class="alert-link">Return to suppliers</a>.</div>
+}
+else
+{
+    <div class="row justify-content-center mb-4 pb-2">
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="card-title fw-bold mb-0 text-dark">
+                        <i class="bi bi-building text-primary me-2"></i> @supplierName <small class="text-muted fw-normal">(#@Id)</small>
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <EditForm Model="formModel" OnValidSubmit="Save">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="alert alert-danger" />
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Supplier Name <span class="text-danger">*</span></label>
+                            <InputText @bind-Value="formModel.SupplierName" class="form-control" />
+                            <ValidationMessage For="() => formModel.SupplierName" class="text-danger fs-7" />
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Email Address</label>
+                                <InputText @bind-Value="formModel.Email" class="form-control" type="email" />
+                                <ValidationMessage For="() => formModel.Email" class="text-danger fs-7" />
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label fw-semibold">Phone Number</label>
+                                <InputText @bind-Value="formModel.PhoneNumber" class="form-control" />
+                                <ValidationMessage For="() => formModel.PhoneNumber" class="text-danger fs-7" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Address / Street</label>
+                            <InputText @bind-Value="formModel.Address" class="form-control" />
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">City</label>
+                                <InputText @bind-Value="formModel.City" class="form-control" />
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Postal Code</label>
+                                <InputText @bind-Value="formModel.PostalCode" class="form-control" />
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label class="form-label fw-semibold">Country</label>
+                                <InputText @bind-Value="formModel.Country" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Status</label>
+                            <InputSelect @bind-Value="formModel.Status" class="form-select">
+                                <option value="N">Active (N - Normal)</option>
+                                <option value="C">Closed (C - Closed)</option>
+                            </InputSelect>
+                            <small class="form-text text-muted">Status code follows Unit4 ERP convention ('N' for normal/active, 'C' for closed).</small>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a href="@($"/suppliers/details/{Uri.EscapeDataString(Id)}")" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4" disabled="@isSaving">
+                                @if (isSaving)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    <span>Saving Changes...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-check-circle me-1"></i>
+                                    <span>Save Changes</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+    private UpdateSupplierDto? formModel;
+    private string supplierName = string.Empty;
+    private bool isLoading = true;
+    private bool isSaving;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        try
+        {
+            using var response = await Http.GetAsync($"api/suppliers/{Uri.EscapeDataString(Id)}");
+            if (!response.IsSuccessStatusCode)
+            {
+                if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
+                    errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                return;
+            }
+            var supplier = await response.Content.ReadFromJsonAsync<SupplierDetailsDto>();
+            if (supplier != null)
+            {
+                supplierName = supplier.SupplierName;
+                formModel = new UpdateSupplierDto
+                {
+                    SupplierName = supplier.SupplierName,
+                    Email = supplier.Email,
+                    PhoneNumber = supplier.PhoneNumber,
+                    Address = supplier.Address,
+                    City = supplier.City,
+                    PostalCode = supplier.PostalCode,
+                    Country = supplier.Country,
+                    Status = supplier.Status
+                };
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Could not load supplier: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (formModel == null) return;
+        isSaving = true;
+        errorMessage = null;
+        try
+        {
+            using var response = await Http.PutAsJsonAsync($"api/suppliers/{Uri.EscapeDataString(Id)}", formModel);
+            if (!response.IsSuccessStatusCode)
+            {
+                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                return;
+            }
+            Navigation.NavigateTo($"/suppliers/details/{Uri.EscapeDataString(Id)}");
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Could not update supplier: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

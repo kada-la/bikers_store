@@ -1,0 +1,172 @@
+﻿@page "/sales/delete/{Id:int}"
+@inject NavigationManager NavManager
+@inject HttpClient Http
+@using InventoryManagementSystem.Application.DTOs
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        @if (isLoading)
+        {
+            <div class="d-flex justify-content-center align-items-center py-5">
+                <div class="spinner-border text-danger" role="status">
+                    <span class="visually-hidden">Loading sale details...</span>
+                </div>
+            </div>
+        }
+        else if (sale == null)
+        {
+            <div class="alert alert-warning my-4" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> Sale invoice not found.
+                <a href="/sales" class="alert-link ms-2">Back to Sales</a>
+            </div>
+        }
+        else
+        {
+            <div class="card border-0 shadow-sm rounded-3 border-danger">
+                <div class="card-header bg-danger text-white py-3">
+                    <h5 class="card-title fw-bold mb-0">
+                        <i class="bi bi-trash3-fill me-2"></i> Confirm Sale Deletion
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    @if (errorMessage != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+                            <i class="bi bi-exclamation-circle-fill me-2"></i> @errorMessage
+                            <button type="button" class="btn-close" @onclick="() => errorMessage = null"></button>
+                        </div>
+                    }
+
+                    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
+                        <i class="bi bi-info-circle-fill fs-5"></i>
+                        <div>
+                            <strong>Cascading Delete &amp; Inventory Restoration:</strong> Deleting this sale will remove its associated line items (via <code>ON DELETE CASCADE</code>) and restore the corresponding quantities back to product stock levels.
+                        </div>
+                    </div>
+
+                    <dl class="row mb-4 gy-2">
+                        <dt class="col-sm-4 text-muted">Invoice No:</dt>
+                        <dd class="col-sm-8 fw-bold text-dark">#INV-@sale.SaleId.ToString("D4")</dd>
+
+                        <dt class="col-sm-4 text-muted">Customer:</dt>
+                        <dd class="col-sm-8 fw-semibold">@sale.CustomerName (@sale.CustomerEmail)</dd>
+
+                        <dt class="col-sm-4 text-muted">Sale Date:</dt>
+                        <dd class="col-sm-8 text-muted">@sale.SaleDate.ToString("MMMM dd, yyyy HH:mm")</dd>
+
+                        <dt class="col-sm-4 text-muted">Total Line Items:</dt>
+                        <dd class="col-sm-8"><span class="badge bg-light text-dark border">@sale.Items.Count items (@sale.Items.Sum(i => i.Quantity) units)</span></dd>
+
+                        <dt class="col-sm-4 text-muted">Total Amount:</dt>
+                        <dd class="col-sm-8 fw-bold text-danger fs-5">KES @sale.GrandTotal.ToString("N2")</dd>
+                    </dl>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a href="/sales" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="button" class="btn btn-danger px-4" @onclick="HandleDelete" disabled="@isDeleting">
+                            @if (isDeleting)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                <span>Deleting &amp; Restoring...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-trash-fill me-1"></i> 
+                                <span>Delete Sale &amp; Restore Inventory</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private SaleDetailsDto? sale;
+    private bool isLoading = true;
+    private bool isDeleting = false;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadSale();
+    }
+
+    private async Task LoadSale()
+    {
+        isLoading = true;
+        sale = null;
+        errorMessage = null;
+
+        try
+        {
+            var response = await Http.GetAsync($"api/sales/{Id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                sale = await response.Content.ReadFromJsonAsync<SaleDetailsDto>();
+            }
+            else if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
+            {
+                errorMessage = $"Failed to load sale ({(int)response.StatusCode}).";
+            }
+        } catch (Exception ex)
+        {
+            errorMessage = $"Failed to load sale: {ex.Message}";
+        }
+        finally {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleDelete()
+    {
+        isDeleting = true;
+        errorMessage = null;
+
+        try
+        {
+            var response = await Http.DeleteAsync($"api/sales/{Id}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                NavManager.NavigateTo("/sales");
+                return;
+            }
+
+            errorMessage = await ExtractErrorMessageAsync(response);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to delete sale: {ex.Message}";
+        }
+        finally
+        {
+            isDeleting = false;
+        }
+    }
+
+    private static async Task<string> ExtractErrorMessageAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            if (string.IsNullOrWhiteSpace(body))
+                return $"Request failed ({(int)response.StatusCode}).";
+
+            using var doc = System.Text.Json.JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("message", out var msg)
+                && msg.ValueKind == System.Text.Json.JsonValueKind.String)
+                return msg.GetString()!;
+
+            return $"Request failed ({(int)response.StatusCode}).";
+        }
+        catch
+        {
+            return $"Request failed ({(int)response.StatusCode}).";
+        }
+    }
+}

@@ -1,0 +1,132 @@
+﻿@model CreateSupplierDto
+@{
+    ViewData["Title"] = "Add Supplier";
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-truck text-primary me-2"></i> Add Supplier</h1>
+        <p class="text-muted mb-0">Create a new supplier in the Unit4 ERP test environment; Unit4 assigns the Supplier ID.</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-arrow-left"></i> Back to Suppliers
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center mb-4 pb-2">
+    <div class="col-12 col-lg-8">
+        <div class="alert alert-info border-0 shadow-sm rounded-3 d-flex align-items-start gap-2 mb-4" role="note">
+            <i class="bi bi-info-circle-fill fs-5 text-info mt-1"></i>
+            <div>
+                <strong>Unit4 ERP Connected:</strong> Select the appropriate Supplier Group and Payment Method from the configured Unit4 ERP master codes. General address is required by Unit4.
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white border-bottom py-3">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-building text-primary me-2"></i> Supplier Information
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" id="createSupplierForm">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="SupplierName" class="form-label fw-semibold">Supplier Name <span class="text-danger">*</span></label>
+                        <input asp-for="SupplierName" class="form-control" placeholder="e.g. Shimano Kenya, Trek Bicycle Corp" required />
+                        <span asp-validation-for="SupplierName" class="text-danger fs-7"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label asp-for="AliasName" class="form-label fw-semibold">Short Name (max 10 characters)</label>
+                            <input asp-for="AliasName" class="form-control" maxlength="10" placeholder="e.g. SHIMANO" />
+                            <small class="form-text text-muted">Defaults to first 10 letters of name if blank.</small>
+                            <span asp-validation-for="AliasName" class="text-danger fs-7"></span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label asp-for="ExternalReference" class="form-label fw-semibold">External Reference</label>
+                            <input asp-for="ExternalReference" class="form-control" placeholder="e.g. BIKERS-REF-001" />
+                            <span asp-validation-for="ExternalReference" class="text-danger fs-7"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label asp-for="SupplierGroupId" class="form-label fw-semibold">Supplier Group <span class="text-danger">*</span></label>
+                            <select asp-for="SupplierGroupId" class="form-select">
+                                @foreach (var group in InventoryManagementSystem.Application.Common.SupplierReferenceData.SupplierGroups)
+                                {
+                                    <option value="@group.Code">@group.DisplayText</option>
+                                }
+                            </select>
+                            <small class="form-text text-muted">Master supplier classification in Unit4 ERP.</small>
+                            <span asp-validation-for="SupplierGroupId" class="text-danger fs-7"></span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label asp-for="PaymentMethod" class="form-label fw-semibold">Payment Method <span class="text-danger">*</span></label>
+                            <select asp-for="PaymentMethod" class="form-select">
+                                @foreach (var method in InventoryManagementSystem.Application.Common.SupplierReferenceData.PaymentMethods)
+                                {
+                                    <option value="@method.Code">@method.DisplayText</option>
+                                }
+                            </select>
+                            <small class="form-text text-muted">Disbursement method registered in Unit4 ERP.</small>
+                            <span asp-validation-for="PaymentMethod" class="text-danger fs-7"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label asp-for="Email" class="form-label fw-semibold">Email Address</label>
+                            <input asp-for="Email" class="form-control" type="email" placeholder="sales@supplier.com" />
+                            <span asp-validation-for="Email" class="text-danger fs-7"></span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label asp-for="PhoneNumber" class="form-label fw-semibold">Phone Number</label>
+                            <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. +254 700 123456" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger fs-7"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Address" class="form-label fw-semibold">Address / Street <span class="text-danger">*</span></label>
+                        <input asp-for="Address" class="form-control" placeholder="e.g. Enterprise Road, Industrial Area" required />
+                        <small class="form-text text-muted">General street address required by Unit4 ERP.</small>
+                        <span asp-validation-for="Address" class="text-danger fs-7"></span>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-md-4">
+                            <label asp-for="City" class="form-label fw-semibold">City</label>
+                            <input asp-for="City" class="form-control" placeholder="Nairobi" />
+                            <span asp-validation-for="City" class="text-danger fs-7"></span>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label asp-for="PostalCode" class="form-label fw-semibold">Postal Code</label>
+                            <input asp-for="PostalCode" class="form-control" placeholder="00100" />
+                            <span asp-validation-for="PostalCode" class="text-danger fs-7"></span>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label asp-for="Country" class="form-label fw-semibold">Country</label>
+                            <input asp-for="Country" class="form-control" value="Kenya" />
+                            <span asp-validation-for="Country" class="text-danger fs-7"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        <button class="btn btn-primary px-4" type="submit" id="btnSubmitCreate">
+                            <i class="bi bi-cloud-upload me-1"></i>
+                            <span>Create Supplier in Unit4</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

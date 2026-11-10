@@ -1,0 +1,36 @@
+%% Landscape Alliance Stores — Inventory Management System Architecture
+flowchart TD
+
+    subgraph Web["Stores Presentation (MVC · WebAPI · Blazor Client)"]
+        Controllers["Controllers / Endpoints<br/>Dashboard · Categories · Customers · Products · Sales · Reports · Suppliers · Auth"]
+        Views["Razor Views + Blazor WebAssembly + Bootstrap 5"]
+        ViewModels["ViewModels & DTOs"]
+    end
+
+    subgraph Application["InventoryManagementSystem.Application"]
+        Services["Services<br/>Category · Customer · Product · Sale · Report · Supplier · Unit4Auth"]
+        Interfaces["Repository, IUnitOfWork & Unit4 interfaces"]
+        Rules["Business rule validation"]
+    end
+
+    subgraph Domain["InventoryManagementSystem.Domain"]
+        Entities["Entities<br/>Category · Customer · Product · Sale · SaleItem · Supplier<br/>(no dependencies)"]
+    end
+
+    subgraph Infrastructure["InventoryManagementSystem.Infrastructure"]
+        DbCtx["SalesDbContext (EF Core)"]
+        EFConfig["IEntityTypeConfiguration classes<br/>(maps to store.* schema, incl. computed TotalAmount)"]
+        RepoImpl["Repository + UnitOfWork + Unit4 ERP Client implementations"]
+    end
+
+    DB[("SQL Server<br/>SALES_DB")]
+
+    Web --> Application
+    Application --> Domain
+    Infrastructure --> Application
+    Infrastructure --> Domain
+    Web -. "DI wiring only (Program.cs)" .-> Infrastructure
+
+    RepoImpl --> DbCtx
+    EFConfig --> DbCtx
+    DbCtx --> DB

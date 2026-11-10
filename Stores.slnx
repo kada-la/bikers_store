@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/InventoryManagementSystem.Application/InventoryManagementSystem.Application.csproj" />
+    <Project Path="src/InventoryManagementSystem.Domain/InventoryManagementSystem.Domain.csproj" />
+    <Project Path="src/InventoryManagementSystem.Infrastructure/InventoryManagementSystem.Infrastructure.csproj" />
+  </Folder>
+  <Project Path="Stores.Client/Stores.Client.csproj" />
+  <Project Path="Stores.WebAPI/Stores.WebAPI.csproj" />
+  <Project Path="Stores.MVC/Stores.MVC.csproj" />
+</Solution>

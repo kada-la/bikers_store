@@ -1,0 +1,321 @@
+@page "/login"
+@using InventoryManagementSystem.Application.DTOs
+@using Stores.Client.Services
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Sign In - Landscape Alliance Stores</PageTitle>
+
+<div class="auth-page-wrapper">
+    <div class="auth-container">
+        <div class="auth-card">
+            <!-- Header with Landscape Alliance Logo & Stores Branding -->
+            <div class="auth-header">
+                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+                    <img src="images/logo.jpeg" alt="Landscape Alliance" class="brand-logo-img rounded-2" />
+                </div>
+                <div class="d-flex align-items-center justify-content-center gap-2">
+                    <span class="fw-bold fs-5 text-dark">Stores</span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-7 fw-semibold">Inventory Management</span>
+                </div>
+                <h1 class="auth-title">Welcome Back</h1>
+                <p class="auth-subtitle">Sign in to access your inventory workspace</p>
+            </div>
+
+            <!-- Form Section -->
+            <div class="auth-body">
+                @if (!string.IsNullOrWhiteSpace(errorMessage))
+                {
+                    <div class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 rounded-3 fs-7 mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill text-danger fs-6 flex-shrink-0"></i>
+                        <div>@errorMessage</div>
+                    </div>
+                }
+
+                <EditForm Model="model" OnValidSubmit="HandleLogin">
+                    <DataAnnotationsValidator />
+
+                    <!-- Username Field -->
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text border-end-0">
+                                <i class="bi bi-person"></i>
+                            </span>
+                            <InputText @bind-Value="model.Username" 
+                                       class="form-control border-start-0 ps-1" 
+                                       placeholder="e.g. kkamau" 
+                                       autocomplete="username" />
+                        </div>
+                        <ValidationMessage For="() => model.Username" class="text-danger fs-8 mt-1" />
+                    </div>
+
+                    <!-- Password Field with Show/Hide Toggle -->
+                    <div class="mb-4">
+                        <label class="form-label">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text border-end-0">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            <input type="@passwordInputType" 
+                                   @bind="model.Password" 
+                                   @bind:event="oninput" 
+                                   class="form-control border-start-0 border-end-0 ps-1" 
+                                   placeholder="••••••••" 
+                                   autocomplete="current-password" />
+                            <button type="button" 
+                                    class="btn btn-outline-secondary border-start-0 btn-toggle-password" 
+                                    @onclick="TogglePasswordVisibility" 
+                                    tabindex="-1"
+                                    title="Show/Hide Password">
+                                <i class="bi @(showPassword ? "bi-eye-slash" : "bi-eye")"></i>
+                            </button>
+                        </div>
+                        <ValidationMessage For="() => model.Password" class="text-danger fs-8 mt-1" />
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-auth-submit" disabled="@isAuthenticating">
+                        @if (isAuthenticating)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            <span>Verifying credentials...</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-box-arrow-in-right me-2"></i>
+                            <span>Sign In to Stores.MVC</span>
+                        }
+                    </button>
+                </EditForm>
+            </div>
+        </div>
+
+        <!-- Micro Footer Badge -->
+        <div class="text-center">
+            <div class="auth-footer-badge">
+                <i class="bi bi-shield-lock-fill text-primary"></i>
+                <span>Authenticated via Unit4 ERP &bull; CIFOR-ICRAF</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .auth-page-wrapper {
+        min-height: 85vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem 0.5rem;
+    }
+
+    .auth-container {
+        width: 100%;
+        max-width: 440px;
+    }
+
+    .auth-card {
+        background: #ffffff;
+        border-radius: 1.25rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.02);
+        overflow: hidden;
+    }
+
+    .auth-header {
+        background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+        border-bottom: 1px solid #f1f5f9;
+        padding: 2.25rem 2rem 1.75rem 2rem;
+        text-align: center;
+    }
+
+    .brand-logo-img {
+        height: 48px;
+        width: auto;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.06));
+    }
+
+    .auth-title {
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.025em;
+        margin-top: 1rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .auth-subtitle {
+        font-size: 0.875rem;
+        color: #64748b;
+        margin-bottom: 0;
+    }
+
+    .auth-body {
+        padding: 2rem;
+    }
+
+    .form-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 0.4rem;
+    }
+
+    .input-group-text {
+        background-color: #f8fafc;
+        border-color: #e2e8f0;
+        color: #64748b;
+        padding-left: 0.9rem;
+        padding-right: 0.9rem;
+    }
+
+    .form-control {
+        border-color: #e2e8f0;
+        font-size: 0.92rem;
+        padding: 0.68rem 0.85rem;
+        color: #0f172a;
+        background-color: #ffffff;
+        transition: all 0.2s ease;
+    }
+
+    .form-control:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        background-color: #ffffff;
+    }
+
+    .input-group:focus-within .input-group-text {
+        border-color: #2563eb;
+        color: #2563eb;
+    }
+
+    .btn-toggle-password {
+        background-color: #ffffff;
+        border-color: #e2e8f0;
+        color: #64748b;
+        cursor: pointer;
+        transition: color 0.15s ease;
+    }
+
+    .btn-toggle-password:hover {
+        color: #0f172a;
+        background-color: #f8fafc;
+    }
+
+    .btn-auth-submit {
+        background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+        border: none;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.98rem;
+        padding: 0.78rem 1.25rem;
+        border-radius: 0.75rem;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 14px rgba(13, 110, 253, 0.35);
+        transition: all 0.2s ease;
+        margin-top: 0.5rem;
+    }
+
+    .btn-auth-submit:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(13, 110, 253, 0.45);
+        background: linear-gradient(135deg, #0b5ed7 0%, #094bb5 100%);
+        color: #ffffff;
+    }
+
+    .btn-auth-submit:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        transform: none;
+    }
+
+    .auth-footer-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        color: #64748b;
+        font-size: 0.78rem;
+        padding: 0.4rem 0.85rem;
+        border-radius: 2rem;
+        margin-top: 1.5rem;
+    }
+</style>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    private Unit4LoginDto model = new()
+    {
+        AuthMode = "Unit4 application authentication"
+    };
+
+    private bool isAuthenticating = false;
+    private string? errorMessage = null;
+    private bool showPassword = false;
+    private string passwordInputType => showPassword ? "text" : "password";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Auth.InitializeAsync();
+        if (string.IsNullOrWhiteSpace(model.Client))
+        {
+            model.Client = Auth.Client;
+        }
+        if (Auth.IsAuthenticated)
+        {
+            NavigateToDestination();
+        }
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private async Task HandleLogin()
+    {
+        isAuthenticating = true;
+        errorMessage = null;
+
+        try
+        {
+            var (success, error) = await Auth.LoginAsync(model);
+            if (success)
+            {
+                NavigateToDestination();
+            }
+            else
+            {
+                errorMessage = error ?? "Invalid Unit4 credentials or client. Please try again.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Authentication failed: {ex.Message}";
+        }
+        finally
+        {
+            isAuthenticating = false;
+        }
+    }
+
+    private void NavigateToDestination()
+    {
+        if (!string.IsNullOrWhiteSpace(ReturnUrl))
+        {
+            Navigation.NavigateTo(ReturnUrl);
+        }
+        else
+        {
+            Navigation.NavigateTo("dashboard");
+        }
+    }
+}

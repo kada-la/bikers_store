@@ -1,0 +1,216 @@
+﻿@model ProductEditDto
+@{
+    ViewData["Title"] = "Edit Product";
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-pencil-square text-primary me-2"></i> Edit Product</h1>
+        <p class="text-muted mb-0">Update product information and supplier assignment.</p>
+    </div>
+    <div>
+        <a asp-action="Index" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-arrow-left"></i> Back to Products
+        </a>
+    </div>
+</div>
+
+<div class="row justify-content-center mb-4 pb-2">
+    <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white border-bottom py-3">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-pencil-square text-primary me-2"></i> Edit Product: @Model.ProductName
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ProductId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="ProductName" class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
+                        <input asp-for="ProductName" class="form-control" />
+                        <span asp-validation-for="ProductName" class="text-danger fs-7"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="CategoryId" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                        <select asp-for="CategoryId" class="form-select">
+                            <option value="">-- Select Product Category --</option>
+                            @foreach (var cat in Model.AvailableCategories)
+                            {
+                                <option value="@cat.CategoryId" selected="@(Model.CategoryId == cat.CategoryId)">@cat.CategoryName</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger fs-7"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label asp-for="SupplierId" class="form-label fw-semibold mb-0">Supplier <span class="text-muted fw-normal">(optional)</span></label>
+                            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" data-bs-toggle="modal" data-bs-target="#quickImportSupplierModal">
+                                <i class="bi bi-cloud-arrow-down me-1"></i>Import from Unit4 by ID
+                            </button>
+                        </div>
+                        <select asp-for="SupplierId" class="form-select" id="supplierSelectDropdown">
+                            <option value="">No supplier</option>
+                            @foreach (var supplier in Model.AvailableSuppliers)
+                            {
+                                <option value="@supplier.SupplierId" selected="@(Model.SupplierId == supplier.SupplierId)">@supplier.SupplierName (@supplier.SupplierId)</option>
+                            }
+                        </select>
+                        <small class="form-text text-muted">Choose “No supplier” to clear the current assignment, or import directly from Unit4.</small>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label asp-for="Price" class="form-label fw-semibold">Price <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">KES</span>
+                                <input asp-for="Price" class="form-control" type="number" step="0.01" min="0.01" />
+                            </div>
+                            <span asp-validation-for="Price" class="text-danger fs-7"></span>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label asp-for="StockQuantity" class="form-label fw-semibold">Stock Quantity <span class="text-danger">*</span></label>
+                            <input asp-for="StockQuantity" class="form-control" type="number" min="0" />
+                            <span asp-validation-for="StockQuantity" class="text-danger fs-7"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-semibold">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger fs-7"></span>
+                    </div>
+
+                    <div class="form-check form-switch mb-4">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch" id="isActiveSwitch">
+                        <label class="form-check-label fw-semibold" for="isActiveSwitch">Product is Active</label>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-circle me-1"></i> Update Product
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Quick Import Supplier by Unit4 ID -->
+<div class="modal fade" id="quickImportSupplierModal" tabindex="-1" aria-labelledby="quickImportSupplierModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-light py-3 border-bottom">
+                <h5 class="modal-title fw-bold text-dark mb-0" id="quickImportSupplierModalLabel">
+                    <i class="bi bi-cloud-arrow-down text-primary me-2"></i> Import Supplier from Unit4
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted fs-7 mb-3">
+                    Enter a Unit4 Supplier ID to import the vendor directly into Stores.MVC and select it for this product.
+                </p>
+
+                <div id="quickImportError" class="alert alert-danger py-2 fs-7 mb-3 d-none" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> <span id="quickImportErrorMsg"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Unit4 Supplier ID <span class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-hash text-muted"></i></span>
+                        <input type="text" id="quickImportSupplierId" class="form-control" placeholder="e.g. 1000, 100010, SUPP01" />
+                    </div>
+                </div>
+
+                <div id="quickImportSuccessCard" class="card border border-success bg-success-subtle p-3 rounded-3 mt-3 d-none">
+                    <div class="d-flex align-items-center gap-2 text-success fw-bold mb-1">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>Imported: <span id="quickImportSuccessName"></span></span>
+                    </div>
+                    <small class="text-muted">Supplier successfully added and selected in dropdown.</small>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" id="btnQuickImportSubmit" class="btn btn-primary" onclick="executeQuickImport()">
+                    <span id="quickImportSpinner" class="spinner-border spinner-border-sm me-1 d-none"></span>
+                    <i id="quickImportIcon" class="bi bi-cloud-arrow-down me-1"></i> Fetch &amp; Select
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        async function executeQuickImport() {
+            const idInput = document.getElementById('quickImportSupplierId');
+            const errorDiv = document.getElementById('quickImportError');
+            const errorMsg = document.getElementById('quickImportErrorMsg');
+            const successDiv = document.getElementById('quickImportSuccessCard');
+            const successName = document.getElementById('quickImportSuccessName');
+            const spinner = document.getElementById('quickImportSpinner');
+            const icon = document.getElementById('quickImportIcon');
+            const dropdown = document.getElementById('supplierSelectDropdown');
+
+            const id = idInput.value.trim();
+            if (!id) {
+                errorDiv.classList.remove('d-none');
+                errorMsg.textContent = 'Please enter a Unit4 Supplier ID.';
+                return;
+            }
+
+            errorDiv.classList.add('d-none');
+            successDiv.classList.add('d-none');
+            spinner.classList.remove('d-none');
+            icon.classList.add('d-none');
+
+            try {
+                const response = await fetch('/Suppliers/ImportAjax', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ supplierId: id })
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    errorDiv.classList.remove('d-none');
+                    errorMsg.textContent = data.message || 'Supplier not found in Unit4 ERP.';
+                } else {
+                    successName.textContent = data.supplierName + ' (#' + data.supplierId + ')';
+                    successDiv.classList.remove('d-none');
+
+                    // Check if already in dropdown
+                    let existing = Array.from(dropdown.options).find(opt => opt.value === data.supplierId);
+                    if (!existing) {
+                        const newOption = new Option(data.supplierName + ' (' + data.supplierId + ')', data.supplierId, true, true);
+                        dropdown.add(newOption);
+                    } else {
+                        dropdown.value = data.supplierId;
+                    }
+
+                    setTimeout(() => {
+                        const modalEl = document.getElementById('quickImportSupplierModal');
+                        const modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                    }, 1200);
+                }
+            } catch (err) {
+                errorDiv.classList.remove('d-none');
+                errorMsg.textContent = 'Network error: ' + err.message;
+            } finally {
+                spinner.classList.add('d-none');
+                icon.classList.remove('d-none');
+            }
+        }
+    </script>
+}

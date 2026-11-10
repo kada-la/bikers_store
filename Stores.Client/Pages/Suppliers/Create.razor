@@ -1,0 +1,177 @@
+﻿@page "/suppliers/new"
+@using InventoryManagementSystem.Application.DTOs
+@using InventoryManagementSystem.Application.Common
+@inject HttpClient Http
+@inject NavigationManager Navigation
+
+<PageTitle>Add Supplier</PageTitle>
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-truck text-primary me-2"></i> Add Supplier</h1>
+        <p class="text-muted mb-0">Create a new supplier in the Unit4 ERP test environment; Unit4 assigns the Supplier ID.</p>
+    </div>
+    <div>
+        <a href="/suppliers" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-arrow-left"></i> Back to Suppliers
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4 d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill fs-5 text-danger"></i>
+        <div class="fw-medium">@errorMessage</div>
+        <button type="button" class="btn-close ms-auto" @onclick="() => errorMessage = null"></button>
+    </div>
+}
+
+<div class="row justify-content-center mb-4 pb-2">
+    <div class="col-12 col-lg-8">
+        <div class="alert alert-info border-0 shadow-sm rounded-3 d-flex align-items-start gap-2 mb-4" role="note">
+            <i class="bi bi-info-circle-fill fs-5 text-info mt-1"></i>
+            <div>
+                <strong>Unit4 ERP Connected:</strong> Select the appropriate Supplier Group and Payment Method from the configured Unit4 ERP master codes. General address is required by Unit4.
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-3">
+            <div class="card-header bg-white border-bottom py-3">
+                <h5 class="card-title fw-bold mb-0 text-dark">
+                    <i class="bi bi-building text-primary me-2"></i> Supplier Information
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <EditForm Model="formModel" OnValidSubmit="CreateSupplier">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="alert alert-danger" />
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Supplier Name <span class="text-danger">*</span></label>
+                        <InputText @bind-Value="formModel.SupplierName" class="form-control" placeholder="e.g. Shimano Kenya, Trek Bicycle Corp" />
+                        <ValidationMessage For="() => formModel.SupplierName" class="text-danger fs-7" />
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Short Name (max 10 characters)</label>
+                            <InputText @bind-Value="formModel.AliasName" class="form-control" maxlength="10" placeholder="e.g. SHIMANO" />
+                            <small class="form-text text-muted">Defaults to first 10 letters of name if blank.</small>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">External Reference</label>
+                            <InputText @bind-Value="formModel.ExternalReference" class="form-control" placeholder="e.g. BIKERS-REF-001" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Supplier Group <span class="text-danger">*</span></label>
+                            <InputSelect @bind-Value="formModel.SupplierGroupId" class="form-select">
+                                @foreach (var group in SupplierReferenceData.SupplierGroups)
+                                {
+                                    <option value="@group.Code">@group.DisplayText</option>
+                                }
+                            </InputSelect>
+                            <small class="form-text text-muted">Master supplier classification in Unit4 ERP.</small>
+                            <ValidationMessage For="() => formModel.SupplierGroupId" class="text-danger fs-7" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Payment Method <span class="text-danger">*</span></label>
+                            <InputSelect @bind-Value="formModel.PaymentMethod" class="form-select">
+                                @foreach (var method in SupplierReferenceData.PaymentMethods)
+                                {
+                                    <option value="@method.Code">@method.DisplayText</option>
+                                }
+                            </InputSelect>
+                            <small class="form-text text-muted">Disbursement method registered in Unit4 ERP.</small>
+                            <ValidationMessage For="() => formModel.PaymentMethod" class="text-danger fs-7" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Email Address</label>
+                            <InputText @bind-Value="formModel.Email" class="form-control" type="email" placeholder="sales@supplier.com" />
+                            <ValidationMessage For="() => formModel.Email" class="text-danger fs-7" />
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Phone Number</label>
+                            <InputText @bind-Value="formModel.PhoneNumber" class="form-control" placeholder="e.g. +254 700 123456" />
+                            <ValidationMessage For="() => formModel.PhoneNumber" class="text-danger fs-7" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Address / Street <span class="text-danger">*</span></label>
+                        <InputText @bind-Value="formModel.Address" class="form-control" placeholder="e.g. Enterprise Road, Industrial Area" />
+                        <small class="form-text text-muted">General street address required by Unit4 ERP.</small>
+                        <ValidationMessage For="() => formModel.Address" class="text-danger fs-7" />
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">City</label>
+                            <InputText @bind-Value="formModel.City" class="form-control" placeholder="Nairobi" />
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Postal Code</label>
+                            <InputText @bind-Value="formModel.PostalCode" class="form-control" placeholder="00100" />
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Country</label>
+                            <InputText @bind-Value="formModel.Country" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a href="/suppliers" class="btn btn-outline-secondary">Cancel</a>
+                        <button class="btn btn-primary px-4" type="submit" disabled="@isSaving">
+                            @if (isSaving)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                <span>Sending to Unit4 ERP...</span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-cloud-upload me-1"></i>
+                                <span>Create Supplier in Unit4</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly CreateSupplierDto formModel = new();
+    private bool isSaving;
+    private string? errorMessage;
+
+    private async Task CreateSupplier()
+    {
+        isSaving = true;
+        errorMessage = null;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("api/suppliers", formModel);
+            if (!response.IsSuccessStatusCode)
+            {
+                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                return;
+            }
+            Navigation.NavigateTo("/suppliers");
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Could not create supplier: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
