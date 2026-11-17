@@ -44,6 +44,9 @@ Stores.Client/wwwroot/appsettings.json
 Stores.Client/wwwroot/appsettings.*.json
 !Stores.Client/wwwroot/appsettings.example.json
 
+# Large local Swagger API reference dump (re-downloadable from preview Swagger endpoint)
+docs/Unit4_Prev_API_Doc.json
+
 # Others
 ~$*
 *~
