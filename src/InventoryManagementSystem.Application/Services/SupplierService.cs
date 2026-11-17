@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -304,6 +304,11 @@ public class SupplierService : ISupplierService
         await _unitOfWork.CompleteAsync(cancellationToken);
 
         return Result.Success();
+    }
+
+    public async Task<Result<IReadOnlyList<CodeDescriptionOption>>> GetSupplierGroupsAsync(CancellationToken cancellationToken = default)
+    {
+        return await _unit4Client.GetSupplierGroupsAsync(cancellationToken: cancellationToken);
     }
 
     public async Task<IReadOnlyList<SupplierLookupDto>> GetLookupAsync(CancellationToken cancellationToken = default)

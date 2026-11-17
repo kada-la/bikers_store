@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -338,4 +338,25 @@ public sealed class Unit4InformationBrowserField
 
     [JsonPropertyName("columnKey")]
     public string? ColumnKey { get; set; }
+}
+
+/// <summary>
+/// Represents a Unit4 Supplier Group record returned by GET /v1/objects/supplier-groups.
+/// </summary>
+public sealed class Unit4SupplierGroupDto
+{
+    [JsonPropertyName("supplierGroupId")]
+    public string? SupplierGroupId { get; set; }
+
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+
+    [JsonPropertyName("companyId")]
+    public string? CompanyId { get; set; }
+
+    [JsonPropertyName("currencyCode")]
+    public string? CurrencyCode { get; set; }
+
+    [JsonPropertyName("paymentTermsId")]
+    public string? PaymentTermsId { get; set; }
 }

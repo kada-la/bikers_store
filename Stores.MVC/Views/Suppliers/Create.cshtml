@@ -1,6 +1,8 @@
-﻿@model CreateSupplierDto
+@model CreateSupplierDto
 @{
     ViewData["Title"] = "Add Supplier";
+    var supplierGroups = ViewBag.SupplierGroups as IReadOnlyList<InventoryManagementSystem.Application.Common.CodeDescriptionOption>
+        ?? Array.Empty<InventoryManagementSystem.Application.Common.CodeDescriptionOption>();
 }
 
 <div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
@@ -59,7 +61,11 @@
                         <div class="col-12 col-md-6">
                             <label asp-for="SupplierGroupId" class="form-label fw-semibold">Supplier Group <span class="text-danger">*</span></label>
                             <select asp-for="SupplierGroupId" class="form-select">
-                                @foreach (var group in InventoryManagementSystem.Application.Common.SupplierReferenceData.SupplierGroups)
+                                @if (supplierGroups.Count == 0)
+                                {
+                                    <option value="">-- Unavailable --</option>
+                                }
+                                @foreach (var group in supplierGroups)
                                 {
                                     <option value="@group.Code">@group.DisplayText</option>
                                 }

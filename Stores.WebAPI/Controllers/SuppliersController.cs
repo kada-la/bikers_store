@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using InventoryManagementSystem.Application.Common;
 using InventoryManagementSystem.Application.DTOs;
 using InventoryManagementSystem.Application.Interfaces;
 
@@ -69,6 +70,26 @@ public class SuppliersController : ControllerBase
     {
         var lookup = await _supplierService.GetLookupAsync(cancellationToken);
         return Ok(lookup);
+    }
+
+    /// <summary>
+    /// Gets live supplier groups from Unit4 ERP for supplier creation dropdowns.
+    /// </summary>
+    [HttpGet("groups")]
+    [ProducesResponseType(typeof(IReadOnlyList<CodeDescriptionOption>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSupplierGroups(CancellationToken cancellationToken = default)
+    {
+        var result = await _supplierService.GetSupplierGroupsAsync(cancellationToken);
+        if (result.IsFailure)
+        {
+            var statusCode = GetUpstreamFailureStatusCode(result);
+            return StatusCode(statusCode, Problem(
+                statusCode: statusCode,
+                title: "Supplier groups request to Unit4 ERP failed.",
+                detail: result.ErrorMessage));
+        }
+
+        return Ok(result.Value);
     }
 
     /// <summary>

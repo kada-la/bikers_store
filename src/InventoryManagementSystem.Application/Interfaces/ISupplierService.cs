@@ -1,6 +1,7 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using InventoryManagementSystem.Application.Common;
 using InventoryManagementSystem.Application.DTOs;
 using InventoryManagementSystem.Domain.Common;
 
@@ -14,6 +15,7 @@ public interface ISupplierService
     Task<Result<SupplierDetailsDto>> CreateAsync(CreateSupplierDto dto, CancellationToken cancellationToken = default);
     Task<Result> UpdateAsync(string supplierId, UpdateSupplierDto dto, CancellationToken cancellationToken = default);
     Task<Result> CloseAsync(string supplierId, CancellationToken cancellationToken = default);
+    Task<Result<IReadOnlyList<CodeDescriptionOption>>> GetSupplierGroupsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<SupplierLookupDto>> GetLookupAsync(CancellationToken cancellationToken = default);
     Task<Result> AssignProductAsync(string supplierId, int productId, CancellationToken cancellationToken = default);
     Task<Result> UnassignProductAsync(string supplierId, int productId, CancellationToken cancellationToken = default);

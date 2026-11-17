@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -162,8 +162,9 @@ public class SuppliersController : Controller
     }
 
     // GET: Suppliers/Create
-    public IActionResult Create()
+    public async Task<IActionResult> Create(CancellationToken cancellationToken = default)
     {
+        await PopulateSupplierGroupsAsync(cancellationToken);
         var model = new CreateSupplierDto
         {
             SupplierGroupId = "CM",
@@ -181,17 +182,35 @@ public class SuppliersController : Controller
     public async Task<IActionResult> Create(CreateSupplierDto dto, CancellationToken cancellationToken = default)
     {
         if (!ModelState.IsValid)
+        {
+            await PopulateSupplierGroupsAsync(cancellationToken);
             return View(dto);
+        }
 
         var result = await _supplierService.CreateAsync(dto, cancellationToken);
         if (result.IsFailure)
         {
             ModelState.AddModelError(string.Empty, $"Unit4 ERP Error: {result.ErrorMessage}");
+            await PopulateSupplierGroupsAsync(cancellationToken);
             return View(dto);
         }
 
         TempData["Success"] = $"Supplier '{result.Value.SupplierName}' (#{result.Value.SupplierId}) created successfully in Unit4 ERP!";
         return RedirectToAction(nameof(Details), new { id = result.Value.SupplierId });
+    }
+
+    private async Task PopulateSupplierGroupsAsync(CancellationToken cancellationToken)
+    {
+        var groupsResult = await _supplierService.GetSupplierGroupsAsync(cancellationToken);
+        if (groupsResult.IsSuccess)
+        {
+            ViewBag.SupplierGroups = groupsResult.Value;
+        }
+        else
+        {
+            ViewBag.SupplierGroups = Array.Empty<InventoryManagementSystem.Application.Common.CodeDescriptionOption>();
+            TempData["Error"] = $"Could not load supplier groups from Unit4 ERP: {groupsResult.ErrorMessage}";
+        }
     }
 
     // GET: Suppliers/Edit/{id}

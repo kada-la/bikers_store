@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -353,6 +353,67 @@ public class Unit4SupplierClient : IUnit4SupplierClient
         {
             _logger.LogError(ex, "Exception while calling Unit4 ERP Report {ReportId}", _settings.SupplierReportId);
             return Result.Failure<IReadOnlyList<Unit4SupplierDto>>($"Failed to connect to Unit4 ERP: {ex.Message}");
+        }
+    }
+
+    public async Task<Result<IReadOnlyList<CodeDescriptionOption>>> GetSupplierGroupsAsync(string? companyId = null, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var company = GetCompanyId(companyId);
+            if (string.IsNullOrWhiteSpace(company))
+            {
+                return Result<IReadOnlyList<CodeDescriptionOption>>.Failure("Unit4 client/company code is not configured.");
+            }
+
+            var requestUrl = $"v1/objects/supplier-groups?companyId={Uri.EscapeDataString(company)}";
+            using var request = new HttpRequestMessage(HttpMethod.Get, requestUrl);
+            ApplyAuthHeaders(request, company);
+
+            _logger.LogInformation("Fetching live Unit4 ERP supplier groups: {Url}", requestUrl);
+
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var groups = JsonSerializer.Deserialize<List<Unit4SupplierGroupDto>>(responseBody, _jsonOptions)
+                    ?? new List<Unit4SupplierGroupDto>();
+
+                var options = groups
+                    .Where(g => !string.IsNullOrWhiteSpace(g.SupplierGroupId))
+                    .Select(g =>
+                    {
+                        var code = g.SupplierGroupId!.Trim();
+                        var desc = g.Description?.Trim() ?? string.Empty;
+                        var display = string.IsNullOrWhiteSpace(desc) ? code : $"{code} - {desc}";
+                        return new CodeDescriptionOption(code, desc, display);
+                    })
+                    .OrderByDescending(o => o.Code.Equals("CM", StringComparison.OrdinalIgnoreCase))
+                    .ThenBy(o => o.Code, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                return Result.Success<IReadOnlyList<CodeDescriptionOption>>(options);
+            }
+
+            _logger.LogWarning("Unit4 ERP supplier groups request returned status {StatusCode}: {ResponseBody}", response.StatusCode, responseBody);
+            return Result<IReadOnlyList<CodeDescriptionOption>>.Failure(
+                $"Unit4 ERP error {(int)response.StatusCode}: {responseBody}",
+                ((int)response.StatusCode).ToString());
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogWarning(ex, "Timed out calling Unit4 ERP GetSupplierGroups");
+            return Result<IReadOnlyList<CodeDescriptionOption>>.Failure("Unit4 ERP supplier groups request timed out.", "timeout");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Exception while calling Unit4 ERP GetSupplierGroups");
+            return Result<IReadOnlyList<CodeDescriptionOption>>.Failure($"Failed to connect to Unit4 ERP: {ex.Message}");
         }
     }
 

@@ -68,13 +68,24 @@
                     <div class="row g-3 mb-3">
                         <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold">Supplier Group <span class="text-danger">*</span></label>
-                            <InputSelect @bind-Value="formModel.SupplierGroupId" class="form-select">
-                                @foreach (var group in SupplierReferenceData.SupplierGroups)
+                            <InputSelect @bind-Value="formModel.SupplierGroupId" class="form-select" disabled="@isLoadingGroups">
+                                @if (isLoadingGroups)
                                 {
-                                    <option value="@group.Code">@group.DisplayText</option>
+                                    <option value="">Loading Unit4 supplier groups...</option>
+                                }
+                                else if (supplierGroups.Count == 0)
+                                {
+                                    <option value="">No supplier groups available</option>
+                                }
+                                else
+                                {
+                                    @foreach (var group in supplierGroups)
+                                    {
+                                        <option value="@group.Code">@group.DisplayText</option>
+                                    }
                                 }
                             </InputSelect>
-                            <small class="form-text text-muted">Master supplier classification in Unit4 ERP.</small>
+                            <small class="form-text text-muted">Master supplier classification loaded dynamically from Unit4 ERP.</small>
                             <ValidationMessage For="() => formModel.SupplierGroupId" class="text-danger fs-7" />
                         </div>
                         <div class="col-12 col-md-6">
@@ -148,8 +159,39 @@
 
 @code {
     private readonly CreateSupplierDto formModel = new();
+    private List<CodeDescriptionOption> supplierGroups = new();
+    private bool isLoadingGroups = true;
     private bool isSaving;
     private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            using var response = await Http.GetAsync("api/suppliers/groups");
+            if (!response.IsSuccessStatusCode)
+            {
+                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                return;
+            }
+
+            supplierGroups = await response.Content.ReadFromJsonAsync<List<CodeDescriptionOption>>()
+                ?? new List<CodeDescriptionOption>();
+
+            if (supplierGroups.Count > 0 && !supplierGroups.Any(g => g.Code.Equals(formModel.SupplierGroupId, StringComparison.OrdinalIgnoreCase)))
+            {
+                formModel.SupplierGroupId = supplierGroups[0].Code;
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            errorMessage = $"Could not load supplier groups from Unit4 ERP: {ex.Message}";
+        }
+        finally
+        {
+            isLoadingGroups = false;
+        }
+    }
 
     private async Task CreateSupplier()
     {
