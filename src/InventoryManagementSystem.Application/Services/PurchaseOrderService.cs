@@ -75,17 +75,16 @@ public sealed class PurchaseOrderService : IPurchaseOrderService
         string? supplierId = null,
         IEnumerable<string>? productIds = null)
     {
-        var suppliersTask = _unitOfWork.Suppliers.GetAllAsync();
-        var productsTask = _unitOfWork.Products.GetAllWithCategoryAsync(includeInactive: false);
-        await Task.WhenAll(suppliersTask, productsTask);
+        var allSuppliers = await _unitOfWork.Suppliers.GetAllAsync();
+        var allProducts = await _unitOfWork.Products.GetAllWithCategoryAsync(includeInactive: false);
 
-        var suppliers = suppliersTask.Result
+        var suppliers = allSuppliers
             .Where(s => s.IsActive)
             .OrderBy(s => s.SupplierName)
             .Select(s => new SupplierLookupDto(s.SupplierId, s.SupplierName, s.City, s.IsActive))
             .ToList();
 
-        var activeProducts = productsTask.Result
+        var activeProducts = allProducts
             .OrderBy(p => p.ProductName)
             .ToList();
 

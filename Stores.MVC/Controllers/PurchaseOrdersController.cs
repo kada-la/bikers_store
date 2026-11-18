@@ -38,14 +38,12 @@ public class PurchaseOrdersController : Controller
         ViewData["ReqWarehouse"] = reqWarehouse;
         ViewData["ActiveTab"] = tab;
 
-        var ordersTask = _purchaseOrderService.GetAllAsync(searchTerm, status, supplierId, warehouseCode);
-        var replenishmentTask = _purchaseOrderService.GetReplenishmentSuggestionsAsync(reqWarehouse, supplierId);
-        var suppliersTask = _supplierService.GetLookupAsync(cancellationToken);
+        var orders = await _purchaseOrderService.GetAllAsync(searchTerm, status, supplierId, warehouseCode);
+        var replenishment = await _purchaseOrderService.GetReplenishmentSuggestionsAsync(reqWarehouse, supplierId);
+        var suppliers = await _supplierService.GetLookupAsync(cancellationToken);
 
-        await Task.WhenAll(ordersTask, replenishmentTask, suppliersTask);
-
-        ViewBag.Replenishment = replenishmentTask.Result;
-        ViewBag.Suppliers = suppliersTask.Result;
+        ViewBag.Replenishment = replenishment;
+        ViewBag.Suppliers = suppliers;
 
         if (string.Equals(tab, "requisitions", StringComparison.OrdinalIgnoreCase))
         {
@@ -65,7 +63,7 @@ public class PurchaseOrdersController : Controller
             ViewBag.Requisitions = Array.Empty<RequisitionSummaryDto>();
         }
 
-        return View(ordersTask.Result);
+        return View(orders);
     }
 
     public async Task<IActionResult> Details(long id)
