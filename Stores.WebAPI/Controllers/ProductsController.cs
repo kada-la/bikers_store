@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +22,7 @@ public class ProductsController : ControllerBase
         ICategoryService categoryService,
         ISupplierService supplierService)
     {
-        _productService  = productService  ?? throw new ArgumentNullException(nameof(productService));
+        _productService = productService ?? throw new ArgumentNullException(nameof(productService));
         _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
         _supplierService = supplierService ?? throw new ArgumentNullException(nameof(supplierService));
     }
@@ -31,41 +32,95 @@ public class ProductsController : ControllerBase
     // ------------------------------------------------------------------
 
     /// <summary>
-    /// Gets all products with optional search, category filter, and inactive inclusion.
+    /// Gets all products with optional search, category, warehouse, stocked, and inactive filters.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<ProductListDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<ProductListDto>>> GetAll(
         [FromQuery] string? searchTerm,
-        [FromQuery] int? categoryId,
-        [FromQuery] bool includeInactive = true)
+        [FromQuery] string? categoryId,
+        [FromQuery] bool includeInactive = true,
+        [FromQuery] string? warehouseCode = null,
+        [FromQuery] bool? onlyStocked = null)
     {
-        var products = await _productService.SearchAndFilterAsync(searchTerm, categoryId, includeInactive);
+        var products = await _productService.SearchAndFilterAsync(searchTerm, categoryId, includeInactive, warehouseCode, onlyStocked);
         return Ok(products);
     }
 
     /// <summary>
     /// Gets a single product's full details.
     /// </summary>
-    [HttpGet("{id:int}")]
+    [HttpGet("{id}")]
     [ProducesResponseType(typeof(ProductDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ProductDetailsDto>> GetById(int id)
+    public async Task<ActionResult<ProductDetailsDto>> GetById(string id)
     {
         var product = await _productService.GetDetailsAsync(id);
         if (product == null)
-            return NotFound(new { message = $"Product #{id} was not found." });
+            return NotFound(new { message = $"Product '{id}' was not found." });
 
         return Ok(product);
+    }
+
+    // ------------------------------------------------------------------
+    //  Unit4 ERP Synchronization
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// Synchronizes Unit4 Product Groups, Products, Stock Levels, and Purchase Prices.
+    /// </summary>
+    [HttpPost("sync")]
+    [ProducesResponseType(typeof(CatalogSyncSummaryDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SyncFromErp(
+        [FromQuery] string? warehouseCode = null,
+        [FromQuery] bool onlyStocked = false,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _productService.SyncCatalogFromErpAsync(warehouseCode, onlyStocked, cancellationToken);
+        if (result.IsFailure)
+        {
+            var statusCode = result.ErrorCode switch
+            {
+                "timeout" => StatusCodes.Status504GatewayTimeout,
+                "401" or "403" => StatusCodes.Status401Unauthorized,
+                _ => StatusCodes.Status502BadGateway
+            };
+            return StatusCode(statusCode, new { message = result.ErrorMessage });
+        }
+
+        return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Synchronizes or imports a single product by Unit4 ProductId.
+    /// </summary>
+    [HttpPost("{id}/sync")]
+    [ProducesResponseType(typeof(ProductDetailsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SyncProductById(string id, CancellationToken cancellationToken = default)
+    {
+        var result = await _productService.SyncProductByIdFromErpAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            if (result.ErrorCode == "not_found")
+                return NotFound(new { message = result.ErrorMessage });
+
+            var statusCode = result.ErrorCode switch
+            {
+                "timeout" => StatusCodes.Status504GatewayTimeout,
+                "401" or "403" => StatusCodes.Status401Unauthorized,
+                _ => StatusCodes.Status502BadGateway
+            };
+            return StatusCode(statusCode, new { message = result.ErrorMessage });
+        }
+
+        return Ok(result.Value);
     }
 
     // ------------------------------------------------------------------
     //  Create
     // ------------------------------------------------------------------
 
-    /// <summary>
-    /// Gets lookup datasets (categories + suppliers) required to build a new product form.
-    /// </summary>
     [HttpGet("lookup-options")]
     [ProducesResponseType(typeof(ProductCreateDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<ProductCreateDto>> GetCreateLookupOptions()
@@ -75,9 +130,6 @@ public class ProductsController : ControllerBase
         return Ok(model);
     }
 
-    /// <summary>
-    /// Creates a new product.
-    /// </summary>
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -101,32 +153,26 @@ public class ProductsController : ControllerBase
     //  Edit
     // ------------------------------------------------------------------
 
-    /// <summary>
-    /// Gets a product for editing, with categories and suppliers populated.
-    /// </summary>
-    [HttpGet("{id:int}/edit")]
+    [HttpGet("{id}/edit")]
     [ProducesResponseType(typeof(ProductEditDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ProductEditDto>> GetForEdit(int id)
+    public async Task<ActionResult<ProductEditDto>> GetForEdit(string id)
     {
         var model = await _productService.GetForEditAsync(id);
         if (model == null)
-            return NotFound(new { message = $"Product #{id} was not found." });
+            return NotFound(new { message = $"Product '{id}' was not found." });
 
         await PopulateLookupsAsync(model);
         return Ok(model);
     }
 
-    /// <summary>
-    /// Updates an existing product.
-    /// </summary>
-    [HttpPut("{id:int}")]
+    [HttpPut("{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(int id, [FromBody] ProductEditDto model)
+    public async Task<IActionResult> Update(string id, [FromBody] ProductEditDto model)
     {
-        if (id != model.ProductId)
+        if (!string.Equals(id, model.ProductId, StringComparison.OrdinalIgnoreCase))
             return BadRequest(new { message = "Route id does not match model ProductId." });
 
         if (!ModelState.IsValid)
@@ -143,18 +189,15 @@ public class ProductsController : ControllerBase
     //  Delete / Reactivate
     // ------------------------------------------------------------------
 
-    /// <summary>
-    /// Soft-deletes (deactivates) a product.
-    /// </summary>
-    [HttpDelete("{id:int}")]
+    [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(string id)
     {
         var existing = await _productService.GetDetailsAsync(id);
         if (existing == null)
-            return NotFound(new { message = $"Product #{id} was not found." });
+            return NotFound(new { message = $"Product '{id}' was not found." });
 
         var result = await _productService.SoftDeleteAsync(id);
         if (result.IsFailure)
@@ -163,13 +206,10 @@ public class ProductsController : ControllerBase
         return Ok(new { message = "Product deactivated successfully (Soft Deleted)." });
     }
 
-    /// <summary>
-    /// Reactivates a soft-deleted product.
-    /// </summary>
-    [HttpPost("{id:int}/reactivate")]
+    [HttpPost("{id}/reactivate")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Reactivate(int id)
+    public async Task<IActionResult> Reactivate(string id)
     {
         var result = await _productService.ReactivateAsync(id);
         if (result.IsFailure)
@@ -182,10 +222,6 @@ public class ProductsController : ControllerBase
     //  Lookup / AJAX
     // ------------------------------------------------------------------
 
-    /// <summary>
-    /// Returns all active products available for sale (id, name, price, stock, category, supplier).
-    /// Used by the sale-creation page.
-    /// </summary>
     [HttpGet("lookup")]
     [ProducesResponseType(typeof(IEnumerable<ProductLookupDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<ProductLookupDto>>> GetLookup()
@@ -194,34 +230,27 @@ public class ProductsController : ControllerBase
         return Ok(lookup);
     }
 
-    /// <summary>
-    /// Lightweight endpoint for live pricing &amp; stock when a product is picked on the sale form.
-    /// </summary>
-    [HttpGet("{id:int}/details")]
+    [HttpGet("{id}/details")]
     [ProducesResponseType(typeof(ProductLookupDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ProductLookupDto>> GetProductDetails(int id)
+    public async Task<ActionResult<ProductLookupDto>> GetProductDetails(string id)
     {
         var lookup = await _productService.GetProductLookupByIdAsync(id);
         if (lookup == null)
-            return NotFound(new { message = $"Product #{id} was not found." });
+            return NotFound(new { message = $"Product '{id}' was not found." });
 
         return Ok(lookup);
     }
 
-    // ------------------------------------------------------------------
-    //  Helpers
-    // ------------------------------------------------------------------
-
     private async Task PopulateLookupsAsync(ProductCreateDto model)
     {
         model.AvailableCategories = await _categoryService.GetActiveLookupAsync();
-        model.AvailableSuppliers  = await _supplierService.GetLookupAsync();
+        model.AvailableSuppliers = await _supplierService.GetLookupAsync();
     }
 
     private async Task PopulateLookupsAsync(ProductEditDto model)
     {
         model.AvailableCategories = await _categoryService.GetActiveLookupAsync();
-        model.AvailableSuppliers  = await _supplierService.GetLookupAsync();
+        model.AvailableSuppliers = await _supplierService.GetLookupAsync();
     }
 }

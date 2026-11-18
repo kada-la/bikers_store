@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
@@ -21,6 +21,11 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
     }
 
     public virtual async Task<T?> GetByIdAsync(int id)
+    {
+        return await _dbSet.FindAsync(id);
+    }
+
+    public virtual async Task<T?> GetByIdAsync(string id)
     {
         return await _dbSet.FindAsync(id);
     }

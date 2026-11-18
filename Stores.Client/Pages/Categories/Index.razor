@@ -1,19 +1,34 @@
-﻿@page "/categories"
+@page "/categories"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
 
 <PageTitle>Product Categories</PageTitle>
 <div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
-    <div><h1 class="page-title mb-1"><i class="bi bi-tags text-primary me-2"></i> Product Categories</h1><p class="text-muted mb-0">Manage product categories, descriptions, and catalog availability.</p></div>
-    <a href="/categories/create" class="btn btn-primary d-flex align-items-center gap-2"><i class="bi bi-plus-circle"></i> Add Category</a>
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-tags text-primary me-2"></i> Product Categories</h1>
+        <p class="text-muted mb-0">Manage Unit4 ERP product groups, GL account metadata, and catalog availability.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-primary d-flex align-items-center gap-2" @onclick="SyncFromErp" disabled="@isSyncing">
+            @if (isSyncing)
+            {
+                <span class="spinner-border spinner-border-sm"></span><span>Syncing ERP...</span>
+            }
+            else
+            {
+                <i class="bi bi-arrow-repeat"></i><span>Sync from Unit4 ERP</span>
+            }
+        </button>
+        <a href="/categories/create" class="btn btn-primary d-flex align-items-center gap-2"><i class="bi bi-plus-circle"></i> Add Category</a>
+    </div>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(errorMessage ?? Error)) { <div class="alert alert-danger" role="alert">@(errorMessage ?? Error)</div> }
 @if (!string.IsNullOrWhiteSpace(successMessage ?? Success)) { <div class="alert alert-success" role="status">@(successMessage ?? Success)</div> }
 <div class="card border-0 shadow-sm rounded-3 mb-4"><div class="card-body p-3">
     <EditForm Model="filters" OnValidSubmit="LoadCategories" class="row g-2 align-items-center">
-        <div class="col-12 col-md-6"><div class="input-group"><span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span><InputText @bind-Value="filters.SearchTerm" class="form-control border-start-0" placeholder="Search category by name or description..." /></div></div>
+        <div class="col-12 col-md-6"><div class="input-group"><span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span><InputText @bind-Value="filters.SearchTerm" class="form-control border-start-0" placeholder="Search by code, name, or description..." /></div></div>
         <div class="col-6 col-md-3"><div class="form-check form-switch pt-2"><InputCheckbox @bind-Value="filters.IncludeInactive" @bind-Value:after="LoadCategories" class="form-check-input" id="includeInactiveCheck" /><label class="form-check-label text-muted fs-7" for="includeInactiveCheck">Show Deactivated</label></div></div>
         <div class="col-6 col-md-3 text-end d-flex gap-2 justify-content-end"><button type="submit" class="btn btn-dark btn-sm px-3">Filter</button>@if (!string.IsNullOrWhiteSpace(filters.SearchTerm)) { <button type="button" class="btn btn-outline-secondary btn-sm px-3" @onclick="ClearFilters">Clear</button> }</div>
     </EditForm>
@@ -23,19 +38,30 @@
     else
     {
         <div class="table-responsive"><table class="table table-hover align-middle mb-0">
-            <thead><tr><th>ID</th><th>Category Name</th><th>Description</th><th class="text-center">Products</th><th class="text-center">Status</th><th class="text-end">Actions</th></tr></thead>
+            <thead><tr><th>Group Code</th><th>Category Name</th><th>Description / Accounts</th><th class="text-center">Products</th><th class="text-center">Source</th><th class="text-center">Status</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
-                @if (categories.Count == 0) { <tr><td colspan="6" class="text-center py-5 text-muted"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No categories found matching your criteria.</td></tr> }
+                @if (categories.Count == 0) { <tr><td colspan="7" class="text-center py-5 text-muted"><i class="bi bi-inbox fs-2 d-block mb-2"></i>No categories found matching your criteria.</td></tr> }
                 @foreach (var category in categories)
                 {
                     <tr class="@(!category.IsActive ? "opacity-75 bg-light" : "")">
-                        <td class="text-muted">#@category.CategoryId</td><td class="fw-bold">@category.CategoryName</td>
-                        <td class="text-muted">@(string.IsNullOrWhiteSpace(category.Description) ? "—" : category.Description)</td>
-                        <td class="text-center"><a href="@($"/products?categoryId={category.CategoryId}")" class="badge bg-light text-dark border text-decoration-none" title="View products in this category">@category.ProductCount products</a></td>
+                        <td><code class="text-primary fw-semibold">@category.CategoryId</code></td>
+                        <td class="fw-bold">@category.CategoryName</td>
+                        <td class="text-muted fs-7">@(string.IsNullOrWhiteSpace(category.Description) ? "—" : category.Description)</td>
+                        <td class="text-center"><a href="@($"/products?categoryId={Uri.EscapeDataString(category.CategoryId)}")" class="badge bg-light text-dark border text-decoration-none" title="View products in this category">@category.ProductCount products</a></td>
+                        <td class="text-center">
+                            @if (category.LastSyncedAtUtc.HasValue)
+                            {
+                                <span class="badge bg-info-subtle text-info border border-info-subtle" title="Synced @category.LastSyncedAtUtc.Value.ToString("u")">ERP</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-light text-muted border">Local</span>
+                            }
+                        </td>
                         <td class="text-center">@if (category.IsActive) { <span class="badge badge-active px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i> Active</span> } else { <span class="badge badge-inactive px-2 py-1"><i class="bi bi-slash-circle me-1"></i> Inactive</span> }</td>
                         <td class="text-end"><div class="btn-group btn-group-sm">
-                            <a href="@($"/categories/edit/{category.CategoryId}")" class="btn btn-outline-secondary" title="Edit Category"><i class="bi bi-pencil"></i></a>
-                            @if (category.IsActive) { <a href="@($"/categories/delete/{category.CategoryId}")" class="btn btn-outline-danger" title="Deactivate Category (Soft Delete)"><i class="bi bi-trash"></i></a> }
+                            <a href="@($"/categories/edit/{Uri.EscapeDataString(category.CategoryId)}")" class="btn btn-outline-secondary" title="Edit Category"><i class="bi bi-pencil"></i></a>
+                            @if (category.IsActive) { <a href="@($"/categories/delete/{Uri.EscapeDataString(category.CategoryId)}")" class="btn btn-outline-danger" title="Deactivate Category (Soft Delete)"><i class="bi bi-trash"></i></a> }
                             else { <button class="btn btn-outline-success" title="Reactivate Category" @onclick="() => Reactivate(category.CategoryId)" disabled="@isSaving"><i class="bi bi-arrow-counterclockwise"></i></button> }
                         </div></td>
                     </tr>
@@ -52,13 +78,14 @@
     private string? successMessage;
     private bool isLoading = true;
     private bool isSaving;
+    private bool isSyncing;
     [SupplyParameterFromQuery] public string? Success { get; set; }
     [SupplyParameterFromQuery] public string? Error { get; set; }
 
     protected override void OnParametersSet()
     {
-        successMessage = Success;
-        errorMessage = Error;
+        if (!string.IsNullOrWhiteSpace(Success)) successMessage = Success;
+        if (!string.IsNullOrWhiteSpace(Error)) errorMessage = Error;
     }
 
     protected override async Task OnInitializedAsync() => await LoadCategories();
@@ -75,8 +102,29 @@
             if (!response.IsSuccessStatusCode) { errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response); return; }
             categories = await response.Content.ReadFromJsonAsync<List<CategoryListDto>>() ?? [];
         }
-        catch (HttpRequestException ex) { errorMessage = $"Could not load categories: {ex.Message}"; }
+        catch (Exception ex) { errorMessage = $"Could not load categories: {ex.Message}"; }
         finally { isLoading = false; }
+    }
+
+    private async Task SyncFromErp()
+    {
+        isSyncing = true;
+        errorMessage = null;
+        successMessage = null;
+        try
+        {
+            using var response = await Http.PostAsync("api/categories/sync", null);
+            if (!response.IsSuccessStatusCode)
+            {
+                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                return;
+            }
+            var payload = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            successMessage = payload.TryGetProperty("message", out var msg) ? msg.GetString() : "Categories synchronized from Unit4 ERP.";
+            await LoadCategories();
+        }
+        catch (Exception ex) { errorMessage = $"ERP sync failed: {ex.Message}"; }
+        finally { isSyncing = false; }
     }
 
     private async Task ClearFilters()
@@ -86,17 +134,18 @@
         await LoadCategories();
     }
 
-    private async Task Reactivate(int id)
+    private async Task Reactivate(string id)
     {
         isSaving = true;
         errorMessage = null;
         try
         {
-            using var response = await Http.PostAsync($"api/categories/{id}/reactivate", null);
+            using var response = await Http.PostAsync($"api/categories/{Uri.EscapeDataString(id)}/reactivate", null);
             if (!response.IsSuccessStatusCode) { errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response); return; }
-            Navigation.NavigateTo($"/categories?success={Uri.EscapeDataString("Category reactivated successfully!")}");
+            successMessage = "Category reactivated successfully!";
+            await LoadCategories();
         }
-        catch (HttpRequestException ex) { errorMessage = $"Could not reactivate category: {ex.Message}"; }
+        catch (Exception ex) { errorMessage = $"Could not reactivate category: {ex.Message}"; }
         finally { isSaving = false; }
     }
 

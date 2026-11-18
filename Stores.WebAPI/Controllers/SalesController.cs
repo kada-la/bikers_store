@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -71,7 +71,7 @@ public class SalesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create([FromBody] SaleCreateDto model)
     {
-        if (model.Items == null || !model.Items.Any(i => i.ProductId > 0 && i.Quantity > 0))
+        if (model.Items == null || !model.Items.Any(i => !string.IsNullOrWhiteSpace(i.ProductId) && i.Quantity > 0))
         {
             ModelState.AddModelError(nameof(model.Items), "At least one product item with valid quantity is required.");
             return BadRequest(ModelState);

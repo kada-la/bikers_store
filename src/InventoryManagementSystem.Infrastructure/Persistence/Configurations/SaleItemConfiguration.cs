@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using InventoryManagementSystem.Domain.Entities;
 
@@ -14,7 +14,10 @@ public class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
         builder.Property(si => si.SaleItemId).HasColumnName("SaleItemID");
 
         builder.Property(si => si.SaleId).HasColumnName("SaleID");
-        builder.Property(si => si.ProductId).HasColumnName("ProductID");
+        builder.Property(si => si.ProductId)
+            .HasColumnName("ProductID")
+            .HasMaxLength(50)
+            .IsRequired();
 
         builder.Property(si => si.Quantity)
             .IsRequired();

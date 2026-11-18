@@ -1,8 +1,9 @@
-﻿using System;
+using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using InventoryManagementSystem.Application.Interfaces;
 using InventoryManagementSystem.Application.DTOs;
+using InventoryManagementSystem.Application.Interfaces;
 
 namespace Stores.MVC.Controllers;
 
@@ -22,18 +23,62 @@ public class ProductsController : Controller
         _supplierService = supplierService ?? throw new ArgumentNullException(nameof(supplierService));
     }
 
-    public async Task<IActionResult> Index(string? searchTerm, int? categoryId, bool includeInactive = true)
+    public async Task<IActionResult> Index(
+        string? searchTerm,
+        string? categoryId,
+        bool includeInactive = true,
+        string? warehouseCode = null,
+        bool? onlyStocked = null)
     {
         ViewData["CurrentSearch"] = searchTerm;
         ViewData["SelectedCategory"] = categoryId;
         ViewData["IncludeInactive"] = includeInactive;
+        ViewData["WarehouseCode"] = warehouseCode;
+        ViewData["OnlyStocked"] = onlyStocked;
         ViewBag.Categories = await _categoryService.GetActiveLookupAsync();
 
-        var products = await _productService.SearchAndFilterAsync(searchTerm, categoryId, includeInactive);
+        var products = await _productService.SearchAndFilterAsync(searchTerm, categoryId, includeInactive, warehouseCode, onlyStocked);
         return View(products);
     }
 
-    public async Task<IActionResult> Details(int id)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SyncFromErp(
+        string? warehouseCode = null,
+        bool onlyStocked = false,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _productService.SyncCatalogFromErpAsync(warehouseCode, onlyStocked, cancellationToken);
+        if (result.IsFailure)
+        {
+            TempData["Error"] = $"Unit4 ERP catalog sync failed: {result.ErrorMessage}";
+        }
+        else
+        {
+            TempData["Success"] = result.Value!.Message;
+        }
+
+        return RedirectToAction(nameof(Index), new { warehouseCode, onlyStocked = onlyStocked ? true : (bool?)null });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SyncProduct(string id, CancellationToken cancellationToken = default)
+    {
+        var result = await _productService.SyncProductByIdFromErpAsync(id, cancellationToken);
+        if (result.IsFailure)
+        {
+            TempData["Error"] = $"Failed to refresh '{id}' from Unit4 ERP: {result.ErrorMessage}";
+        }
+        else
+        {
+            TempData["Success"] = $"Product '{result.Value!.ProductName}' (#{id}) synchronized from Unit4 ERP!";
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    public async Task<IActionResult> Details(string id)
     {
         var model = await _productService.GetDetailsAsync(id);
         if (model == null)
@@ -75,11 +120,11 @@ public class ProductsController : Controller
             return View(model);
         }
 
-        TempData["Success"] = $"Product '{model.ProductName}' added successfully!";
+        TempData["Success"] = $"Product '{model.ProductName}' ({result.Value}) added successfully!";
         return RedirectToAction(nameof(Index));
     }
 
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit(string id)
     {
         var model = await _productService.GetForEditAsync(id);
         if (model == null)
@@ -115,7 +160,7 @@ public class ProductsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(string id)
     {
         var model = await _productService.GetDetailsAsync(id);
         if (model == null)
@@ -129,7 +174,7 @@ public class ProductsController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int id)
+    public async Task<IActionResult> DeleteConfirmed(string id)
     {
         var result = await _productService.SoftDeleteAsync(id);
         if (result.IsFailure)
@@ -146,7 +191,7 @@ public class ProductsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reactivate(int id)
+    public async Task<IActionResult> Reactivate(string id)
     {
         var result = await _productService.ReactivateAsync(id);
         if (result.IsFailure)
@@ -161,9 +206,8 @@ public class ProductsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // AJAX Endpoint for live pricing & stock during sale creation
     [HttpGet]
-    public async Task<IActionResult> GetProductDetails(int id)
+    public async Task<IActionResult> GetProductDetails(string id)
     {
         var lookup = await _productService.GetProductLookupByIdAsync(id);
         if (lookup == null)

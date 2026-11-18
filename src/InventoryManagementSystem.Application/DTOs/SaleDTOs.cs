@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -18,9 +18,9 @@ public class SaleListDto
 
 public class SaleItemCreateDto
 {
-    [Required(ErrorMessage = "Product is required.")]
-    [Range(1, int.MaxValue, ErrorMessage = "Please select a valid product.")]
-    public int ProductId { get; set; }
+    [Required(ErrorMessage = "Please select a product.")]
+    [StringLength(50, ErrorMessage = "Product code cannot exceed 50 characters.")]
+    public string ProductId { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Quantity is required.")]
     [Range(1, 10000, ErrorMessage = "Quantity must be at least 1.")]
@@ -68,7 +68,7 @@ public class SaleDetailsDto
 public class SaleItemDetailDto
 {
     public int SaleItemId { get; set; }
-    public int ProductId { get; set; }
+    public string ProductId { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
     public string CategoryName { get; set; } = string.Empty;
     public int Quantity { get; set; }

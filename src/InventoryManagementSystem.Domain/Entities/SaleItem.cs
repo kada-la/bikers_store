@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace InventoryManagementSystem.Domain.Entities;
@@ -9,7 +9,7 @@ public partial class SaleItem
 
     public int SaleId { get; set; }
 
-    public int ProductId { get; set; }
+    public string ProductId { get; set; } = string.Empty;
 
     public int Quantity { get; set; }
 

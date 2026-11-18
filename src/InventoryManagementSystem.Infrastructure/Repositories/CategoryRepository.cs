@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -40,13 +40,14 @@ public class CategoryRepository : GenericRepository<Category>, ICategoryReposito
             query = query.Where(c => c.IsActive);
         }
 
-        query = query.Where(c => c.CategoryName.Contains(searchTerm) ||
+        query = query.Where(c => c.CategoryId.Contains(searchTerm) ||
+                                 c.CategoryName.Contains(searchTerm) ||
                                 (c.Description != null && c.Description.Contains(searchTerm)));
 
         return await query.AsNoTracking().ToListAsync();
     }
 
-    public async Task<bool> HasProductsAsync(int categoryId)
+    public async Task<bool> HasProductsAsync(string categoryId)
     {
         return await _context.Products.AnyAsync(p => p.CategoryId == categoryId);
     }

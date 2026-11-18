@@ -1,15 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace InventoryManagementSystem.Domain.Entities;
 
 public partial class Product
 {
-    public int ProductId { get; set; }
+    public string ProductId { get; set; } = string.Empty;
 
     public string ProductName { get; set; } = null!;
 
-    public int CategoryId { get; set; }
+    public string CategoryId { get; set; } = string.Empty;
 
     public string? Description { get; set; }
 
@@ -17,9 +17,19 @@ public partial class Product
 
     public int StockQuantity { get; set; }
 
+    public int ReservedQuantity { get; set; }
+
+    public string? UnitOfMeasure { get; set; }
+
+    public string? WarehouseCode { get; set; }
+
+    public bool IsStocked { get; set; } = true;
+
     public bool IsActive { get; set; }
 
     public string? SupplierId { get; set; }
+
+    public DateTime? LastSyncedAtUtc { get; set; }
 
     // Navigation property for the related category
     public virtual Category Category { get; set; } = null!;

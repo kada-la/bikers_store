@@ -1,4 +1,4 @@
-﻿@page "/products/new"
+@page "/products/new"
 @page "/products/create"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
@@ -29,8 +29,11 @@ else
                 <EditForm Model="formModel" OnValidSubmit="Save">
                     <DataAnnotationsValidator />
                     <ValidationSummary class="alert alert-danger" />
-                    <div class="mb-3"><label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label><InputText @bind-Value="formModel.ProductName" class="form-control" placeholder="e.g. Trek Domane SL 7" /><ValidationMessage For="() => formModel.ProductName" class="text-danger fs-7" /></div>
-                    <div class="mb-3"><label class="form-label fw-semibold">Category <span class="text-danger">*</span></label><InputSelect @bind-Value="formModel.CategoryId" class="form-select"><option value="0">-- Select Product Category --</option>@foreach (var category in formModel.AvailableCategories){<option value="@category.CategoryId">@category.CategoryName</option>}</InputSelect><ValidationMessage For="() => formModel.CategoryId" class="text-danger fs-7" /></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-4"><label class="form-label fw-semibold">SKU / Unit4 Code <span class="text-muted fw-normal">(optional)</span></label><InputText @bind-Value="formModel.ProductId" class="form-control text-uppercase" placeholder="e.g. ST10312 (auto if blank)" /><ValidationMessage For="() => formModel.ProductId" class="text-danger fs-7" /></div>
+                        <div class="col-12 col-md-8"><label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label><InputText @bind-Value="formModel.ProductName" class="form-control" placeholder="e.g. 1&quot; Binding Strips" /><ValidationMessage For="() => formModel.ProductName" class="text-danger fs-7" /></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label fw-semibold">Category <span class="text-danger">*</span></label><InputSelect @bind-Value="formModel.CategoryId" class="form-select"><option value="">-- Select Product Category --</option>@foreach (var category in formModel.AvailableCategories){<option value="@category.CategoryId">@category.CategoryName</option>}</InputSelect><ValidationMessage For="() => formModel.CategoryId" class="text-danger fs-7" /></div>
                     
                     <div class="mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1">
@@ -50,11 +53,16 @@ else
                     </div>
 
                     <div class="row g-3 mb-3">
-                        <div class="col-12 col-md-6"><label class="form-label fw-semibold">Price <span class="text-danger">*</span></label><div class="input-group"><span class="input-group-text bg-light">KES</span><InputNumber @bind-Value="formModel.Price" class="form-control" step="0.01" min="0.01" /></div><ValidationMessage For="() => formModel.Price" class="text-danger fs-7" /></div>
-                        <div class="col-12 col-md-6"><label class="form-label fw-semibold">Stock Quantity <span class="text-danger">*</span></label><InputNumber @bind-Value="formModel.StockQuantity" class="form-control" min="0" /><ValidationMessage For="() => formModel.StockQuantity" class="text-danger fs-7" /></div>
+                        <div class="col-12 col-md-3"><label class="form-label fw-semibold">Price <span class="text-danger">*</span></label><div class="input-group"><span class="input-group-text bg-light">KES</span><InputNumber @bind-Value="formModel.Price" class="form-control" step="0.01" min="0" /></div><ValidationMessage For="() => formModel.Price" class="text-danger fs-7" /></div>
+                        <div class="col-6 col-md-3"><label class="form-label fw-semibold">Stock Qty <span class="text-danger">*</span></label><InputNumber @bind-Value="formModel.StockQuantity" class="form-control" min="0" /><ValidationMessage For="() => formModel.StockQuantity" class="text-danger fs-7" /></div>
+                        <div class="col-6 col-md-3"><label class="form-label fw-semibold">Unit (UoM)</label><InputText @bind-Value="formModel.UnitOfMeasure" class="form-control text-uppercase" placeholder="UN" /></div>
+                        <div class="col-12 col-md-3"><label class="form-label fw-semibold">Warehouse</label><InputText @bind-Value="formModel.WarehouseCode" class="form-control text-uppercase" placeholder="STORE1" /></div>
                     </div>
                     <div class="mb-3"><label class="form-label fw-semibold">Description</label><InputTextArea @bind-Value="formModel.Description" class="form-control" rows="3" /></div>
-                    <div class="form-check form-switch mb-4"><InputCheckbox @bind-Value="formModel.IsActive" class="form-check-input" id="productActive" /><label class="form-check-label fw-semibold" for="productActive">Product is Active for Catalog &amp; Sales</label></div>
+                    <div class="d-flex flex-wrap gap-4 mb-4">
+                        <div class="form-check form-switch"><InputCheckbox @bind-Value="formModel.IsActive" class="form-check-input" id="productActive" /><label class="form-check-label fw-semibold" for="productActive">Product is Active for Catalog &amp; Sales</label></div>
+                        <div class="form-check form-switch"><InputCheckbox @bind-Value="formModel.IsStocked" class="form-check-input" id="productStocked" /><label class="form-check-label fw-semibold" for="productStocked">Track as Stocked Inventory Item</label></div>
+                    </div>
                     <div class="d-flex justify-content-between align-items-center pt-3 border-top"><a href="/products" class="btn btn-outline-secondary">Cancel</a><button type="submit" class="btn btn-primary px-4" disabled="@isSaving">@if(isSaving){<span class="spinner-border spinner-border-sm me-2"></span><span>Saving...</span>}else{<i class="bi bi-check-circle me-1"></i><span>Save Product</span>}</button></div>
                 </EditForm>
             </div>

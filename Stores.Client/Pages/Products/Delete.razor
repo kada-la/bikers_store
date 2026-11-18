@@ -1,4 +1,4 @@
-﻿@page "/products/delete/{Id:int}"
+@page "/products/delete/{Id}"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
@@ -16,7 +16,7 @@
             <div class="card-body p-4">
                 <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert"><i class="bi bi-info-circle-fill fs-5"></i><div><strong>Soft Delete Policy:</strong> Deactivating sets <code>IsActive = 0</code>. Historical sales lines referencing this product remain intact and report totals will not be affected.</div></div>
                 <dl class="row mb-4 gy-2">
-                    <dt class="col-sm-4 text-muted">Product ID:</dt><dd class="col-sm-8 fw-semibold">#@product.ProductId</dd>
+                    <dt class="col-sm-4 text-muted">Product SKU:</dt><dd class="col-sm-8 fw-semibold"><code>@product.ProductId</code></dd>
                     <dt class="col-sm-4 text-muted">Product Name:</dt><dd class="col-sm-8 fw-bold fs-5">@product.ProductName</dd>
                     <dt class="col-sm-4 text-muted">Category:</dt><dd class="col-sm-8"><span class="badge bg-light text-dark border">@product.CategoryName</span></dd>
                     <dt class="col-sm-4 text-muted">Supplier:</dt><dd class="col-sm-8">@(string.IsNullOrWhiteSpace(product.SupplierName) ? "Not assigned" : product.SupplierName)</dd>
@@ -31,7 +31,7 @@
 </div></div>
 
 @code {
-    [Parameter] public int Id { get; set; }
+    [Parameter] public string Id { get; set; } = string.Empty;
     private ProductDetailsDto? product;
     private bool isLoading = true;
     private bool isSaving;
@@ -44,7 +44,7 @@
         errorMessage = null;
         try
         {
-            using var response = await Http.GetAsync($"api/products/{Id}");
+            using var response = await Http.GetAsync($"api/products/{Uri.EscapeDataString(Id)}");
             if(!response.IsSuccessStatusCode)
             {
                 if(response.StatusCode != System.Net.HttpStatusCode.NotFound)
@@ -63,7 +63,7 @@
         errorMessage = null;
         try
         {
-            using var response = await Http.DeleteAsync($"api/products/{Id}");
+            using var response = await Http.DeleteAsync($"api/products/{Uri.EscapeDataString(Id)}");
             if(!response.IsSuccessStatusCode){errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);return;}
             Navigation.NavigateTo("/products");
         }

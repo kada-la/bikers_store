@@ -1,8 +1,9 @@
-﻿using System;
+using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using InventoryManagementSystem.Application.Interfaces;
 using InventoryManagementSystem.Application.DTOs;
+using InventoryManagementSystem.Application.Interfaces;
 
 namespace Stores.MVC.Controllers;
 
@@ -27,6 +28,23 @@ public class CategoriesController : Controller
         return View(categories);
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SyncFromErp(CancellationToken cancellationToken = default)
+    {
+        var result = await _categoryService.SyncCategoriesFromErpAsync(cancellationToken);
+        if (result.IsFailure)
+        {
+            TempData["Error"] = $"Unit4 ERP category sync failed: {result.ErrorMessage}";
+        }
+        else
+        {
+            TempData["Success"] = $"Synchronized {result.Value} product groups from Unit4 ERP!";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
     public IActionResult Create()
     {
         return View(new CategoryCreateDto());
@@ -46,11 +64,11 @@ public class CategoriesController : Controller
             return View(model);
         }
 
-        TempData["Success"] = $"Category '{model.CategoryName}' created successfully!";
+        TempData["Success"] = $"Category '{model.CategoryName}' ({result.Value}) created successfully!";
         return RedirectToAction(nameof(Index));
     }
 
-    public async Task<IActionResult> Edit(int id)
+    public async Task<IActionResult> Edit(string id)
     {
         var model = await _categoryService.GetForEditAsync(id);
         if (model == null)
@@ -80,7 +98,7 @@ public class CategoriesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(string id)
     {
         var model = await _categoryService.GetForEditAsync(id);
         if (model == null)
@@ -94,7 +112,7 @@ public class CategoriesController : Controller
 
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int id)
+    public async Task<IActionResult> DeleteConfirmed(string id)
     {
         var result = await _categoryService.SoftDeleteAsync(id);
         if (result.IsFailure)
@@ -111,7 +129,7 @@ public class CategoriesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reactivate(int id)
+    public async Task<IActionResult> Reactivate(string id)
     {
         var result = await _categoryService.ReactivateAsync(id);
         if (result.IsFailure)

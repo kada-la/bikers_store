@@ -321,15 +321,18 @@ public class SupplierService : ISupplierService
             .ToList();
     }
 
-    public async Task<Result> AssignProductAsync(string supplierId, int productId, CancellationToken cancellationToken = default)
+    public async Task<Result> AssignProductAsync(string supplierId, string productId, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(productId))
+            return Result.Failure("Product ID is required.");
+
         var supplier = await _unitOfWork.Suppliers.GetByIdAsync(supplierId);
         if (supplier == null)
             return Result.Failure($"Supplier '{supplierId}' not found.");
 
-        var product = await _unitOfWork.Products.GetByIdAsync(productId);
+        var product = await _unitOfWork.Products.GetByIdAsync(productId.Trim());
         if (product == null)
-            return Result.Failure($"Product #{productId} not found.");
+            return Result.Failure($"Product '{productId}' not found.");
 
         product.SupplierId = supplierId;
         _unitOfWork.Products.Update(product);
@@ -337,11 +340,14 @@ public class SupplierService : ISupplierService
         return Result.Success();
     }
 
-    public async Task<Result> UnassignProductAsync(string supplierId, int productId, CancellationToken cancellationToken = default)
+    public async Task<Result> UnassignProductAsync(string supplierId, string productId, CancellationToken cancellationToken = default)
     {
-        var product = await _unitOfWork.Products.GetByIdAsync(productId);
+        if (string.IsNullOrWhiteSpace(productId))
+            return Result.Failure("Product ID is required.");
+
+        var product = await _unitOfWork.Products.GetByIdAsync(productId.Trim());
         if (product == null)
-            return Result.Failure($"Product #{productId} not found.");
+            return Result.Failure($"Product '{productId}' not found.");
 
         if (product.SupplierId == supplierId)
         {

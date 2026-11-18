@@ -1,4 +1,4 @@
-﻿@page "/products"
+@page "/products"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
@@ -8,9 +8,38 @@
 <div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
         <h1 class="page-title mb-1"><i class="bi bi-box-seam text-primary me-2"></i> Products Catalog</h1>
-        <p class="text-muted mb-0">Browse inventory, pricing, stock levels, and supplier assignments.</p>
+        <p class="text-muted mb-0">Manage Stores inventory items, Unit4 ERP stock levels, warehouses, and pricing.</p>
     </div>
-    <a href="/products/create" class="btn btn-primary d-flex align-items-center gap-2"><i class="bi bi-plus-circle"></i> Add Product</a>
+    <div class="d-flex flex-wrap gap-2">
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-primary d-flex align-items-center gap-2" @onclick='() => SyncFromErp(null, false)' disabled="@isSyncing">
+                @if (isSyncing)
+                {
+                    <span class="spinner-border spinner-border-sm"></span><span>Syncing Unit4...</span>
+                }
+                else
+                {
+                    <i class="bi bi-arrow-repeat"></i><span>Sync All Active from Unit4</span>
+                }
+            </button>
+            <button type="button" class="btn btn-outline-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" disabled="@isSyncing">
+                <span class="visually-hidden">Sync Options</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li>
+                    <button type="button" class="dropdown-item" @onclick='() => SyncFromErp("STORE1", true)' disabled="@isSyncing">
+                        <i class="bi bi-building-check text-primary me-2"></i>Sync STORE1 Stocked Only
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="dropdown-item" @onclick='() => SyncFromErp(null, true)' disabled="@isSyncing">
+                        <i class="bi bi-boxes text-success me-2"></i>Sync All Stocked Items
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <a href="/products/create" class="btn btn-primary d-flex align-items-center gap-2"><i class="bi bi-plus-circle"></i> Add Product</a>
+    </div>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(errorMessage))
@@ -28,7 +57,7 @@
             <div class="col-12 col-md-5">
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                    <InputText @bind-Value="filters.SearchTerm" class="form-control border-start-0" placeholder="Search product name or description..." />
+                    <InputText @bind-Value="filters.SearchTerm" class="form-control border-start-0" placeholder="Search by SKU, name, description, or supplier..." />
                 </div>
             </div>
             <div class="col-6 col-md-3">
@@ -42,7 +71,7 @@
             </div>
             <div class="col-6 col-md-2">
                 <div class="form-check form-switch pt-2">
-                    <InputCheckbox @bind-Value="filters.IncludeInactive" class="form-check-input" id="includeInactive" />
+                    <InputCheckbox @bind-Value="filters.IncludeInactive" @bind-Value:after="LoadProducts" class="form-check-input" id="includeInactive" />
                     <label class="form-check-label text-muted fs-7" for="includeInactive">Show Deactivated</label>
                 </div>
             </div>
@@ -51,6 +80,19 @@
                 <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="ClearFilters">Reset</button>
             </div>
         </EditForm>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2 border-top">
+            <span class="text-muted fs-7 me-1"><i class="bi bi-funnel me-1"></i>Quick Views:</span>
+            <button type="button" class="btn btn-sm @(string.IsNullOrWhiteSpace(filters.WarehouseCode) && filters.OnlyStocked != true ? "btn-primary" : "btn-outline-secondary") rounded-pill px-3" @onclick="() => ApplyQuickView(null, null)">
+                All Items
+            </button>
+            <button type="button" class="btn btn-sm @(string.Equals(filters.WarehouseCode, "STORE1", StringComparison.OrdinalIgnoreCase) && filters.OnlyStocked != true ? "btn-primary" : "btn-outline-secondary") rounded-pill px-3" @onclick='() => ApplyQuickView("STORE1", null)'>
+                <i class="bi bi-building me-1"></i>STORE1 Warehouse
+            </button>
+            <button type="button" class="btn btn-sm @(filters.OnlyStocked == true && string.IsNullOrWhiteSpace(filters.WarehouseCode) ? "btn-primary" : "btn-outline-secondary") rounded-pill px-3" @onclick="() => ApplyQuickView(null, true)">
+                <i class="bi bi-check2-square me-1"></i>Stocked Only
+            </button>
+        </div>
     </div>
 </div>
 
@@ -63,24 +105,38 @@
     {
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>ID</th><th>Product Name</th><th>Category</th><th>Supplier</th><th class="text-end">Price (KES)</th><th class="text-center">Stock</th><th class="text-center">Status</th><th class="text-end">Actions</th></tr></thead>
+                <thead><tr><th>SKU</th><th>Product Name</th><th>Category</th><th>Supplier</th><th class="text-end">Price</th><th class="text-center">Stock / UoM</th><th class="text-center">Status</th><th class="text-end">Actions</th></tr></thead>
                 <tbody>
                     @if (products.Count > 0)
                     {
                         @foreach (var product in products)
                         {
                             <tr class="@(!product.IsActive ? "opacity-75 bg-light" : "")">
-                                <td class="text-muted">#@product.ProductId</td>
-                                <td><a href="@($"/products/details/{product.ProductId}")" class="fw-bold text-dark text-decoration-none hover-primary">@product.ProductName</a>@if (!string.IsNullOrWhiteSpace(product.Description)){<small class="text-muted d-block text-truncate" style="max-width: 260px;">@product.Description</small>}</td>
-                                <td><span class="badge bg-light text-dark border">@product.CategoryName</span></td>
+                                <td>
+                                    <code class="text-primary fw-semibold">@product.ProductId</code>
+                                    @if (!string.IsNullOrWhiteSpace(product.WarehouseCode))
+                                    {
+                                        <span class="badge bg-light text-secondary border d-block mt-1" style="width: fit-content; font-size: 0.7rem;">@product.WarehouseCode</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a href="@($"/products/details/{Uri.EscapeDataString(product.ProductId)}")" class="fw-bold text-dark text-decoration-none hover-primary">@product.ProductName</a>
+                                    @if (!string.IsNullOrWhiteSpace(product.Description)){<small class="text-muted d-block text-truncate" style="max-width: 260px;">@product.Description</small>}
+                                </td>
+                                <td><span class="badge bg-light text-dark border" title="@product.CategoryId">@product.CategoryName</span></td>
                                 <td>@if (!string.IsNullOrWhiteSpace(product.SupplierName)){<a href="@($"/suppliers/details/{Uri.EscapeDataString(product.SupplierId ?? string.Empty)}")" class="text-decoration-none">@product.SupplierName</a>}else{<span class="text-muted">Not assigned</span>}</td>
                                 <td class="text-end fw-bold">KES @product.Price.ToString("N2")</td>
-                                <td class="text-center">@if(product.StockQuantity > 10){<span class="badge bg-success-subtle text-success">@product.StockQuantity in stock</span>}else if(product.StockQuantity > 0){<span class="badge bg-warning-subtle text-warning">Low: @product.StockQuantity</span>}else{<span class="badge bg-danger-subtle text-danger">Out of Stock</span>}</td>
+                                <td class="text-center">
+                                    @if(product.StockQuantity > 10){<span class="badge bg-success-subtle text-success">@product.StockQuantity @(product.UnitOfMeasure ?? "UN")</span>}
+                                    else if(product.StockQuantity > 0){<span class="badge bg-warning-subtle text-warning">Low: @product.StockQuantity @(product.UnitOfMeasure ?? "UN")</span>}
+                                    else{<span class="badge bg-danger-subtle text-danger">0 @(product.UnitOfMeasure ?? "UN")</span>}
+                                    @if (product.ReservedQuantity > 0){<small class="text-muted d-block fs-8">@product.ReservedQuantity reserved</small>}
+                                </td>
                                 <td class="text-center">@if(product.IsActive){<span class="badge badge-active px-2 py-1"><i class="bi bi-check-circle-fill me-1"></i> Active</span>}else{<span class="badge badge-inactive px-2 py-1"><i class="bi bi-slash-circle me-1"></i> Inactive</span>}</td>
                                 <td class="text-end"><div class="btn-group btn-group-sm">
-                                    <a href="@($"/products/details/{product.ProductId}")" class="btn btn-outline-info" title="View"><i class="bi bi-eye"></i></a>
-                                    <a href="@($"/products/edit/{product.ProductId}")" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
-                                    @if (product.IsActive){<a href="@($"/products/delete/{product.ProductId}")" class="btn btn-outline-danger" title="Deactivate"><i class="bi bi-trash"></i></a>}
+                                    <a href="@($"/products/details/{Uri.EscapeDataString(product.ProductId)}")" class="btn btn-outline-info" title="View"><i class="bi bi-eye"></i></a>
+                                    <a href="@($"/products/edit/{Uri.EscapeDataString(product.ProductId)}")" class="btn btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                    @if (product.IsActive){<a href="@($"/products/delete/{Uri.EscapeDataString(product.ProductId)}")" class="btn btn-outline-danger" title="Deactivate"><i class="bi bi-trash"></i></a>}
                                     else{<button class="btn btn-outline-success" title="Reactivate" @onclick="() => Reactivate(product.ProductId)" disabled="@isSaving"><i class="bi bi-arrow-counterclockwise"></i></button>}
                                 </div></td>
                             </tr>
@@ -102,14 +158,21 @@
     private List<CategoryLookupDto> categories = [];
     private bool isLoading = true;
     private bool isSaving;
+    private bool isSyncing;
     private string? errorMessage;
     private string? successMessage;
     [SupplyParameterFromQuery(Name = "categoryId")]
-    public int? CategoryId { get; set; }
+    public string? CategoryId { get; set; }
+    [SupplyParameterFromQuery(Name = "warehouseCode")]
+    public string? WarehouseCode { get; set; }
+    [SupplyParameterFromQuery(Name = "onlyStocked")]
+    public bool? OnlyStocked { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         filters.CategoryId = CategoryId;
+        filters.WarehouseCode = WarehouseCode;
+        filters.OnlyStocked = OnlyStocked;
         await LoadCategories();
         await LoadProducts();
     }
@@ -118,10 +181,9 @@
     {
         try
         {
-            var options = await Http.GetFromJsonAsync<ProductCreateDto>("api/products/lookup-options");
-            categories = options?.AvailableCategories.ToList() ?? [];
+            categories = await Http.GetFromJsonAsync<List<CategoryLookupDto>>("api/categories/lookup") ?? [];
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex)
         {
             errorMessage = $"Could not load categories: {ex.Message}";
         }
@@ -135,7 +197,9 @@
         {
             var query = new List<string>();
             if (!string.IsNullOrWhiteSpace(filters.SearchTerm)) query.Add($"searchTerm={Uri.EscapeDataString(filters.SearchTerm)}");
-            if (filters.CategoryId.HasValue) query.Add($"categoryId={filters.CategoryId.Value}");
+            if (!string.IsNullOrWhiteSpace(filters.CategoryId)) query.Add($"categoryId={Uri.EscapeDataString(filters.CategoryId)}");
+            if (!string.IsNullOrWhiteSpace(filters.WarehouseCode)) query.Add($"warehouseCode={Uri.EscapeDataString(filters.WarehouseCode)}");
+            if (filters.OnlyStocked == true) query.Add("onlyStocked=true");
             query.Add($"includeInactive={filters.IncludeInactive.ToString().ToLowerInvariant()}");
             using var response = await Http.GetAsync($"api/products?{string.Join("&", query)}");
             if (!response.IsSuccessStatusCode)
@@ -145,7 +209,7 @@
             }
             products = await response.Content.ReadFromJsonAsync<List<ProductListDto>>() ?? [];
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex)
         {
             errorMessage = $"Could not load products: {ex.Message}";
         }
@@ -155,21 +219,63 @@
         }
     }
 
+    private async Task SyncFromErp(string? warehouseFilter, bool stockedOnly)
+    {
+        isSyncing = true;
+        errorMessage = null;
+        successMessage = null;
+        try
+        {
+            var query = new List<string>();
+            if (!string.IsNullOrWhiteSpace(warehouseFilter)) query.Add($"warehouseCode={Uri.EscapeDataString(warehouseFilter)}");
+            if (stockedOnly) query.Add("onlyStocked=true");
+            var url = query.Count > 0 ? $"api/products/sync?{string.Join("&", query)}" : "api/products/sync";
+
+            using var response = await Http.PostAsync(url, null);
+            if (!response.IsSuccessStatusCode)
+            {
+                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                return;
+            }
+            var summary = await response.Content.ReadFromJsonAsync<CatalogSyncSummaryDto>();
+            successMessage = summary?.Message ?? "Catalog synchronized from Unit4 ERP.";
+            await LoadCategories();
+            await LoadProducts();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"ERP sync failed: {ex.Message}";
+        }
+        finally
+        {
+            isSyncing = false;
+        }
+    }
+
+    private async Task ApplyQuickView(string? warehouse, bool? stockedOnly)
+    {
+        filters.WarehouseCode = warehouse;
+        filters.OnlyStocked = stockedOnly;
+        await LoadProducts();
+    }
+
     private async Task ClearFilters()
     {
         filters.SearchTerm = null;
         filters.CategoryId = null;
+        filters.WarehouseCode = null;
+        filters.OnlyStocked = null;
         filters.IncludeInactive = true;
         await LoadProducts();
     }
 
-    private async Task Reactivate(int id)
+    private async Task Reactivate(string id)
     {
         isSaving = true;
         errorMessage = null;
         try
         {
-            using var response = await Http.PostAsync($"api/products/{id}/reactivate", null);
+            using var response = await Http.PostAsync($"api/products/{Uri.EscapeDataString(id)}/reactivate", null);
             if (!response.IsSuccessStatusCode)
             {
                 errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
@@ -178,7 +284,7 @@
             successMessage = "Product reactivated successfully.";
             await LoadProducts();
         }
-        catch (HttpRequestException ex)
+        catch (Exception ex)
         {
             errorMessage = $"Could not reactivate product: {ex.Message}";
         }
@@ -191,7 +297,9 @@
     private sealed class ProductFilters
     {
         public string? SearchTerm { get; set; }
-        public int? CategoryId { get; set; }
+        public string? CategoryId { get; set; }
+        public string? WarehouseCode { get; set; }
+        public bool? OnlyStocked { get; set; }
         public bool IncludeInactive { get; set; } = true;
     }
 }

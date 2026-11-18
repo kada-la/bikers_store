@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -102,7 +102,7 @@ public class SaleService : ISaleService
             return Result.Failure<int>("Selected customer does not exist.");
 
         // 2. Validate Line Items Count
-        var validItems = model.Items?.Where(i => i.ProductId > 0 && i.Quantity > 0).ToList();
+        var validItems = model.Items?.Where(i => !string.IsNullOrWhiteSpace(i.ProductId) && i.Quantity > 0).ToList();
         if (validItems == null || !validItems.Any())
             return Result.Failure<int>("A sale must contain at least one valid product item.");
 

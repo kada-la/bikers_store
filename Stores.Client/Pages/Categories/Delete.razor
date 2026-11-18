@@ -1,4 +1,4 @@
-﻿@page "/categories/delete/{Id:int}"
+@page "/categories/delete/{Id}"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
@@ -27,7 +27,7 @@ else
                         <div><strong>Soft Delete Policy:</strong> Deactivating this category sets <code>IsActive = 0</code>. Existing products and historical sales referencing this category will remain intact.</div>
                     </div>
                     <dl class="row mb-4">
-                        <dt class="col-sm-4 text-muted">Category ID:</dt><dd class="col-sm-8 fw-semibold">#@category.CategoryId</dd>
+                        <dt class="col-sm-4 text-muted">Group Code:</dt><dd class="col-sm-8 fw-semibold"><code>@category.CategoryId</code></dd>
                         <dt class="col-sm-4 text-muted">Category Name:</dt><dd class="col-sm-8 fw-bold fs-5 text-dark">@category.CategoryName</dd>
                         <dt class="col-sm-4 text-muted">Description:</dt><dd class="col-sm-8">@(string.IsNullOrWhiteSpace(category.Description) ? "None" : category.Description)</dd>
                     </dl>
@@ -45,7 +45,7 @@ else
 }
 
 @code {
-    [Parameter] public int Id { get; set; }
+    [Parameter] public string Id { get; set; } = string.Empty;
     private CategoryEditDto? category;
     private bool isLoading = true;
     private bool isSaving;
@@ -57,7 +57,7 @@ else
         errorMessage = null;
         try
         {
-            using var response = await Http.GetAsync($"api/categories/{Id}");
+            using var response = await Http.GetAsync($"api/categories/{Uri.EscapeDataString(Id)}");
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound) { Navigation.NavigateTo("/categories?error=Category%20not%20found."); return; }
             if (!response.IsSuccessStatusCode) { errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response); return; }
             category = await response.Content.ReadFromJsonAsync<CategoryEditDto>() ?? throw new InvalidOperationException("Category response was empty.");
@@ -72,7 +72,7 @@ else
         errorMessage = null;
         try
         {
-            using var response = await Http.DeleteAsync($"api/categories/{Id}");
+            using var response = await Http.DeleteAsync($"api/categories/{Uri.EscapeDataString(Id)}");
             if (!response.IsSuccessStatusCode) { errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response); return; }
             Navigation.NavigateTo($"/categories?success={Uri.EscapeDataString("Category deactivated successfully (Soft Deleted).")}");
         }

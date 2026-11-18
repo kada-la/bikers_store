@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using InventoryManagementSystem.Application.DTOs;
@@ -43,7 +43,7 @@ public class SalesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(SaleCreateDto model)
     {
-        if (model.Items == null || !model.Items.Any(i => i.ProductId > 0 && i.Quantity > 0))
+        if (model.Items == null || !model.Items.Any(i => !string.IsNullOrWhiteSpace(i.ProductId) && i.Quantity > 0))
         {
             ModelState.AddModelError(string.Empty, "At least one product item with valid quantity is required.");
         }

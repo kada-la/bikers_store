@@ -1,4 +1,4 @@
-﻿@page "/suppliers/details/{Id}"
+@page "/suppliers/details/{Id}"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
@@ -199,11 +199,11 @@ else
                                     @foreach (var p in supplier.Products)
                                     {
                                         <tr>
-                                            <td>
-                                                <a href="@($"/products/details/{p.ProductId}")" class="fw-bold text-dark text-decoration-none hover-primary">
-                                                    @p.ProductName
-                                                </a>
-                                            </td>
+                                             <td>
+                                                 <a href="@($"/products/details/{Uri.EscapeDataString(p.ProductId)}")" class="fw-bold text-dark text-decoration-none hover-primary">
+                                                     @p.ProductName
+                                                 </a>
+                                             </td>
                                             <td>
                                                 <span class="badge bg-light text-secondary border">@p.CategoryName</span>
                                             </td>
@@ -222,7 +222,7 @@ else
                                             </td>
                                             <td class="text-end">
                                                 <div class="btn-group btn-group-sm">
-                                                    <a href="@($"/products/details/{p.ProductId}")" class="btn btn-outline-info" title="View Product Details">
+                                                    <a href="@($"/products/details/{Uri.EscapeDataString(p.ProductId)}")" class="btn btn-outline-info" title="View Product Details">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
                                                     <button type="button" class="btn btn-outline-danger" title="Unassign from this supplier" @onclick="() => UnassignProduct(p.ProductId)">
@@ -289,7 +289,7 @@ else
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Select Product <span class="text-danger">*</span></label>
                             <select class="form-select" @bind="selectedProductId">
-                                <option value="0">-- Select Catalog Product --</option>
+                                <option value="">-- Select Catalog Product --</option>
                                 @foreach (var prod in availableProducts)
                                 {
                                     <option value="@prod.ProductId">@prod.ProductName (@prod.CategoryName) - KES @prod.Price.ToString("N2")</option>
@@ -300,7 +300,7 @@ else
                 </div>
                 <div class="modal-footer bg-light py-2 border-top d-flex justify-content-between">
                     <button type="button" class="btn btn-outline-secondary" @onclick="() => showAssignModal = false" disabled="@isAssigning">Cancel</button>
-                    <button type="button" class="btn btn-primary px-4" @onclick="ExecuteAssignProduct" disabled="@(isAssigning || selectedProductId == 0 || isLoadingProducts)">
+                    <button type="button" class="btn btn-primary px-4" @onclick="ExecuteAssignProduct" disabled="@(isAssigning || string.IsNullOrWhiteSpace(selectedProductId) || isLoadingProducts)">
                         @if (isAssigning)
                         {
                             <span class="spinner-border spinner-border-sm me-2"></span>
@@ -330,7 +330,7 @@ else
     private bool showAssignModal;
     private bool isLoadingProducts;
     private bool isAssigning;
-    private int selectedProductId;
+    private string selectedProductId = string.Empty;
     private string? assignError;
     private List<ProductListDto> availableProducts = [];
 
@@ -373,7 +373,7 @@ else
     private async Task OpenAssignModal()
     {
         showAssignModal = true;
-        selectedProductId = 0;
+        selectedProductId = string.Empty;
         assignError = null;
         isLoadingProducts = true;
         try
@@ -396,12 +396,12 @@ else
 
     private async Task ExecuteAssignProduct()
     {
-        if (selectedProductId == 0 || supplier == null) return;
+        if (string.IsNullOrWhiteSpace(selectedProductId) || supplier == null) return;
         isAssigning = true;
         assignError = null;
         try
         {
-            using var response = await Http.PostAsync($"api/suppliers/{Uri.EscapeDataString(supplier.SupplierId)}/products/{selectedProductId}", null);
+            using var response = await Http.PostAsync($"api/suppliers/{Uri.EscapeDataString(supplier.SupplierId)}/products/{Uri.EscapeDataString(selectedProductId)}", null);
             if (!response.IsSuccessStatusCode)
             {
                 assignError = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
@@ -422,12 +422,12 @@ else
         }
     }
 
-    private async Task UnassignProduct(int productId)
+    private async Task UnassignProduct(string productId)
     {
         if (supplier == null) return;
         try
         {
-            using var response = await Http.DeleteAsync($"api/suppliers/{Uri.EscapeDataString(supplier.SupplierId)}/products/{productId}");
+            using var response = await Http.DeleteAsync($"api/suppliers/{Uri.EscapeDataString(supplier.SupplierId)}/products/{Uri.EscapeDataString(productId)}");
             if (!response.IsSuccessStatusCode)
             {
                 errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);

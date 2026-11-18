@@ -85,7 +85,7 @@ public class SuppliersController : Controller
 
         // Load available products for the "Assign Product" modal
         var allProducts = await _productService.SearchAndFilterAsync(string.Empty, null, includeInactive: true);
-        var assignedProductIds = new HashSet<int>(supplier.Products.Select(p => p.ProductId));
+        var assignedProductIds = new HashSet<string>(supplier.Products.Select(p => p.ProductId), StringComparer.OrdinalIgnoreCase);
         ViewBag.AvailableProducts = allProducts.Where(p => !assignedProductIds.Contains(p.ProductId)).OrderBy(p => p.ProductName).ToList();
 
         return View(supplier);
@@ -310,9 +310,9 @@ public class SuppliersController : Controller
     // POST: Suppliers/AssignProduct
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AssignProduct(string supplierId, int productId, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> AssignProduct(string supplierId, string productId, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(supplierId) || productId <= 0)
+        if (string.IsNullOrWhiteSpace(supplierId) || string.IsNullOrWhiteSpace(productId))
         {
             TempData["Error"] = "Invalid supplier or product selection.";
             return RedirectToAction(nameof(Details), new { id = supplierId });
@@ -334,9 +334,9 @@ public class SuppliersController : Controller
     // POST: Suppliers/UnassignProduct
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UnassignProduct(string supplierId, int productId, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> UnassignProduct(string supplierId, string productId, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(supplierId) || productId <= 0)
+        if (string.IsNullOrWhiteSpace(supplierId) || string.IsNullOrWhiteSpace(productId))
         {
             TempData["Error"] = "Invalid supplier or product selection.";
             return RedirectToAction(nameof(Details), new { id = supplierId });

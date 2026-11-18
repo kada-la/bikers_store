@@ -1,4 +1,4 @@
-﻿@page "/categories/create"
+@page "/categories/create"
 @page "/categories/new"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
@@ -37,8 +37,14 @@
                     <ValidationSummary class="alert alert-danger" role="alert" />
 
                     <div class="mb-3">
+                        <label class="form-label fw-semibold">Group Code <span class="text-muted fw-normal">(optional)</span></label>
+                        <InputText @bind-Value="formModel.CategoryId" class="form-control text-uppercase" placeholder="e.g. OFFCSUPPLIES (auto-generated if blank)" />
+                        <ValidationMessage For="() => formModel.CategoryId" class="text-danger fs-7" />
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label fw-semibold">Category Name <span class="text-danger">*</span></label>
-                        <InputText @bind-Value="formModel.CategoryName" class="form-control" placeholder="e.g. Mountain Bikes, Accessories" />
+                        <InputText @bind-Value="formModel.CategoryName" class="form-control" placeholder="e.g. Office Supplies, Mountain Bikes" />
                         <ValidationMessage For="() => formModel.CategoryName" class="text-danger fs-7" />
                     </div>
 

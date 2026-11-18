@@ -29,8 +29,14 @@
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
                     <div class="mb-3">
+                        <label asp-for="CategoryId" class="form-label fw-semibold">Group Code <span class="text-muted fw-normal">(optional)</span></label>
+                        <input asp-for="CategoryId" class="form-control text-uppercase" placeholder="e.g. OFFCSUPPLIES, BIKE_ACC (auto-generated if blank)" />
+                        <span asp-validation-for="CategoryId" class="text-danger fs-7"></span>
+                    </div>
+
+                    <div class="mb-3">
                         <label asp-for="CategoryName" class="form-label fw-semibold">Category Name <span class="text-danger">*</span></label>
-                        <input asp-for="CategoryName" class="form-control" placeholder="e.g. Mountain Bikes, Accessories" />
+                        <input asp-for="CategoryName" class="form-control" placeholder="e.g. Office Supplies, Mountain Bikes" />
                         <span asp-validation-for="CategoryName" class="text-danger fs-7"></span>
                     </div>
 

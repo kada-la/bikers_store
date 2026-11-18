@@ -41,9 +41,9 @@ public class SupplierDetailsDto
 
 public class SupplierProductDto
 {
-    public int ProductId { get; set; }
+    public string ProductId { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
-    public int CategoryId { get; set; }
+    public string CategoryId { get; set; } = string.Empty;
     public string CategoryName { get; set; } = string.Empty;
     public decimal Price { get; set; }
     public int StockQuantity { get; set; }

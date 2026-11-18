@@ -30,6 +30,11 @@
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
                     <div class="mb-3">
+                        <label class="form-label fw-semibold">Group Code</label>
+                        <input type="text" class="form-control bg-light" value="@Model.CategoryId" readonly />
+                    </div>
+
+                    <div class="mb-3">
                         <label asp-for="CategoryName" class="form-label fw-semibold">Category Name <span class="text-danger">*</span></label>
                         <input asp-for="CategoryName" class="form-control" />
                         <span asp-validation-for="CategoryName" class="text-danger fs-7"></span>

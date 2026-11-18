@@ -8,9 +8,15 @@
 <div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
         <h1 class="page-title mb-1"><i class="bi bi-tags text-primary me-2"></i> Product Categories</h1>
-        <p class="text-muted mb-0">Manage product categories, descriptions, and catalog availability.</p>
+        <p class="text-muted mb-0">Manage Unit4 ERP product groups, GL account metadata, and catalog availability.</p>
     </div>
-    <div>
+    <div class="d-flex flex-wrap gap-2">
+        <form asp-action="SyncFromErp" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-primary d-flex align-items-center gap-2">
+                <i class="bi bi-arrow-repeat"></i> Sync from Unit4 ERP
+            </button>
+        </form>
         <a asp-action="Create" class="btn btn-primary d-flex align-items-center gap-2">
             <i class="bi bi-plus-circle"></i> Add Category
         </a>
@@ -24,7 +30,7 @@
             <div class="col-12 col-md-6">
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" name="searchTerm" class="form-control border-start-0" placeholder="Search category by name or description..." value="@currentSearch" />
+                    <input type="text" name="searchTerm" class="form-control border-start-0" placeholder="Search by code, name, or description..." value="@currentSearch" />
                 </div>
             </div>
             <div class="col-6 col-md-3">
@@ -50,10 +56,11 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>ID</th>
+                    <th>Group Code</th>
                     <th>Category Name</th>
-                    <th>Description</th>
+                    <th>Description / Accounts</th>
                     <th class="text-center">Products</th>
+                    <th class="text-center">Source</th>
                     <th class="text-center">Status</th>
                     <th class="text-end">Actions</th>
                 </tr>
@@ -64,13 +71,23 @@
                     @foreach (var c in Model)
                     {
                         <tr class="@(!c.IsActive ? "opacity-75 bg-light" : "")">
-                            <td class="text-muted">#@c.CategoryId</td>
+                            <td><code class="text-primary fw-semibold">@c.CategoryId</code></td>
                             <td class="fw-bold text-dark">@c.CategoryName</td>
-                            <td class="text-muted">@(string.IsNullOrWhiteSpace(c.Description) ? "—" : c.Description)</td>
+                            <td class="text-muted fs-7">@(string.IsNullOrWhiteSpace(c.Description) ? "—" : c.Description)</td>
                             <td class="text-center">
                                 <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@c.CategoryId" class="badge bg-light text-dark border text-decoration-none" title="View products in this category">
                                     @c.ProductCount products
                                 </a>
+                            </td>
+                            <td class="text-center">
+                                @if (c.LastSyncedAtUtc.HasValue)
+                                {
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle" title="Synced @c.LastSyncedAtUtc.Value.ToString("u")">ERP</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-muted border">Local</span>
+                                }
                             </td>
                             <td class="text-center">
                                 @if (c.IsActive)
@@ -110,7 +127,7 @@
                 else
                 {
                     <tr>
-                        <td colspan="6" class="text-center py-5 text-muted">
+                        <td colspan="7" class="text-center py-5 text-muted">
                             <i class="bi bi-inbox fs-2 d-block mb-2"></i>
                             No categories found matching your criteria.
                         </td>

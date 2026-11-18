@@ -1,4 +1,4 @@
-﻿@page "/sales/new"
+@page "/sales/new"
 @page "/sales/create"
 @using InventoryManagementSystem.Application.DTOs
 @using System.ComponentModel.DataAnnotations
@@ -200,10 +200,11 @@
 
     private void OnProductSelected(SaleItemFormModel item, ChangeEventArgs e)
     {
-        if (int.TryParse(e.Value?.ToString(), out int productId) && productId > 0)
+        var productId = e.Value?.ToString();
+        if (!string.IsNullOrWhiteSpace(productId))
         {
-            item.ProductId = productId;
-            var product = availableProducts.FirstOrDefault(p => p.ProductId == productId);
+            item.ProductId = productId.Trim();
+            var product = availableProducts.FirstOrDefault(p => string.Equals(p.ProductId, item.ProductId, StringComparison.OrdinalIgnoreCase));
             if (product != null) item.UnitPrice = product.Price;
         }
         else
@@ -213,14 +214,14 @@
         }
     }
 
-    private ProductLookupDto? GetSelectedProduct(int? productId) =>
-        productId is null ? null : availableProducts.FirstOrDefault(p => p.ProductId == productId);
+    private ProductLookupDto? GetSelectedProduct(string? productId) =>
+        string.IsNullOrWhiteSpace(productId) ? null : availableProducts.FirstOrDefault(p => string.Equals(p.ProductId, productId, StringComparison.OrdinalIgnoreCase));
 
     private decimal GrandTotal => formModel.Items.Sum(i => i.UnitPrice * i.Quantity);
 
     private async Task HandleValidSubmit()
     {
-        var validItems = formModel.Items.Where(i => i.ProductId is > 0 && i.Quantity > 0).ToList();
+        var validItems = formModel.Items.Where(i => !string.IsNullOrWhiteSpace(i.ProductId) && i.Quantity > 0).ToList();
         if (validItems.Count == 0)
         {
             errorMessage = "Please select at least one valid product before saving.";
@@ -238,7 +239,7 @@
                 SaleDate = formModel.SaleDate,
                 Items = validItems.Select(i => new SaleItemCreateDto
                 {
-                    ProductId = i.ProductId!.Value,
+                    ProductId = i.ProductId!,
                     UnitPrice = i.UnitPrice,
                     Quantity = i.Quantity
                 }).ToList()
@@ -325,7 +326,7 @@
 
     private class SaleItemFormModel
     {
-        public int? ProductId { get; set; }
+        public string? ProductId { get; set; }
         public decimal UnitPrice { get; set; }
         public int Quantity { get; set; } = 1;
     }

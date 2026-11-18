@@ -1,4 +1,4 @@
-﻿@page "/categories/edit/{Id:int}"
+@page "/categories/edit/{Id}"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
@@ -46,6 +46,11 @@ else
                         <ValidationSummary class="alert alert-danger" role="alert" />
 
                         <div class="mb-3">
+                            <label class="form-label fw-semibold">Group Code</label>
+                            <input type="text" class="form-control bg-light" value="@formModel.CategoryId" readonly />
+                        </div>
+
+                        <div class="mb-3">
                             <label class="form-label fw-semibold">Category Name <span class="text-danger">*</span></label>
                             <InputText @bind-Value="formModel.CategoryName" class="form-control" />
                             <ValidationMessage For="() => formModel.CategoryName" class="text-danger fs-7" />
@@ -83,7 +88,7 @@ else
 }
 
 @code {
-    [Parameter] public int Id { get; set; }
+    [Parameter] public string Id { get; set; } = string.Empty;
     private CategoryEditDto? formModel;
     private bool isLoading = true;
     private bool isSaving;
@@ -96,7 +101,7 @@ else
         errorMessage = null;
         try
         {
-            using var response = await Http.GetAsync($"api/categories/{Id}");
+            using var response = await Http.GetAsync($"api/categories/{Uri.EscapeDataString(Id)}");
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
                 Navigation.NavigateTo("/categories?error=Category%20not%20found.");
@@ -126,7 +131,7 @@ else
         errorMessage = null;
         try
         {
-            using var response = await Http.PutAsJsonAsync($"api/categories/{Id}", formModel);
+            using var response = await Http.PutAsJsonAsync($"api/categories/{Uri.EscapeDataString(Id)}", formModel);
             if (!response.IsSuccessStatusCode)
             {
                 errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using InventoryManagementSystem.Domain.Entities;
 
@@ -11,12 +11,18 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.ToTable("products", "store");
 
         builder.HasKey(p => p.ProductId);
-        builder.Property(p => p.ProductId).HasColumnName("ProductID");
+        builder.Property(p => p.ProductId)
+            .HasColumnName("ProductID")
+            .HasMaxLength(50)
+            .ValueGeneratedNever();
 
-        builder.Property(p => p.CategoryId).HasColumnName("CategoryID");
+        builder.Property(p => p.CategoryId)
+            .HasColumnName("CategoryID")
+            .HasMaxLength(50)
+            .IsRequired();
 
         builder.Property(p => p.ProductName)
-            .HasMaxLength(100)
+            .HasMaxLength(200)
             .IsRequired();
 
         builder.Property(p => p.Description)
@@ -27,11 +33,29 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .IsRequired();
 
         builder.Property(p => p.StockQuantity)
+            .HasDefaultValue(0)
+            .IsRequired();
+
+        builder.Property(p => p.ReservedQuantity)
+            .HasDefaultValue(0)
+            .IsRequired();
+
+        builder.Property(p => p.UnitOfMeasure)
+            .HasMaxLength(20);
+
+        builder.Property(p => p.WarehouseCode)
+            .HasMaxLength(50);
+
+        builder.Property(p => p.IsStocked)
+            .HasDefaultValue(true)
             .IsRequired();
 
         builder.Property(p => p.IsActive)
             .HasDefaultValue(true)
             .IsRequired();
+
+        builder.Property(p => p.LastSyncedAtUtc)
+            .HasColumnType("datetime2");
 
         builder.HasOne(p => p.Category)
             .WithMany(c => c.Products)

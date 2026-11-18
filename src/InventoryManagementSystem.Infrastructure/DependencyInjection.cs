@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -32,6 +32,9 @@ public static class DependencyInjection
 
         services.AddHttpClient<IUnit4SupplierClient, InventoryManagementSystem.Infrastructure.ExternalServices.Unit4SupplierClient>(client =>
             client.Timeout = TimeSpan.FromSeconds(30));
+
+        services.AddHttpClient<IUnit4CatalogClient, InventoryManagementSystem.Infrastructure.ExternalServices.Unit4CatalogClient>(client =>
+            client.Timeout = TimeSpan.FromSeconds(45));
 
         return services;
     }

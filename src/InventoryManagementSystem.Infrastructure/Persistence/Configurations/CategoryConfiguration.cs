@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using InventoryManagementSystem.Domain.Entities;
 
@@ -11,11 +11,14 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.ToTable("categories", "store");
 
         builder.HasKey(c => c.CategoryId);
-        builder.Property(c => c.CategoryId).HasColumnName("CategoryId");
+        builder.Property(c => c.CategoryId)
+            .HasColumnName("CategoryID")
+            .HasMaxLength(50)
+            .ValueGeneratedNever();
 
         builder.Property(c => c.CategoryName)
             .IsRequired()
-            .HasMaxLength(50);
+            .HasMaxLength(100);
 
         builder.Property(c => c.Description)
             .HasMaxLength(255);
@@ -23,5 +26,8 @@ public class CategoryConfiguration : IEntityTypeConfiguration<Category>
         builder.Property(c => c.IsActive)
             .IsRequired()
             .HasDefaultValue(true);
+
+        builder.Property(c => c.LastSyncedAtUtc)
+            .HasColumnType("datetime2");
     }
 }
