@@ -63,7 +63,7 @@
                 @if (showingLive)
                 {
                     <span class="badge bg-primary-subtle text-primary border me-1">LIVE ERP</span>
-                    <span>Showing Unit4 Preview page @((offset / limit) + 1), up to @limit results. Viewed/fetched suppliers are saved locally.</span>
+                    <span>Showing @Model.Count unique suppliers from Unit4 Preview page @((offset / limit) + 1). Fetched suppliers are automatically saved locally.</span>
                 }
                 else
                 {
@@ -75,7 +75,7 @@
             {
                 <div class="btn-group btn-group-sm">
                     <a asp-action="Index" asp-route-liveErp="true" asp-route-offset="@Math.Max(0, offset - limit)" class="btn btn-outline-secondary @(offset == 0 ? "disabled" : "")">Previous</a>
-                    <a asp-action="Index" asp-route-liveErp="true" asp-route-offset="@(offset + limit)" class="btn btn-outline-secondary @(Model.Count < limit ? "disabled" : "")">Next</a>
+                    <a asp-action="Index" asp-route-liveErp="true" asp-route-offset="@(offset + limit)" class="btn btn-outline-secondary @(Model.Count == 0 ? "disabled" : "")">Next</a>
                 </div>
             }
         </div>

@@ -37,6 +37,70 @@ public class SupplierService : ISupplierService
                 return Result<IReadOnlyList<SupplierListDto>>.Failure(erpResult.ErrorMessage!, erpResult.ErrorCode);
             }
 
+            var existing = await _unitOfWork.Suppliers.GetAllAsync();
+            var existingMap = new Dictionary<string, Supplier>(StringComparer.OrdinalIgnoreCase);
+            foreach (var sup in existing)
+            {
+                existingMap[sup.SupplierId] = sup;
+            }
+
+            var now = DateTime.UtcNow;
+            var persistedAny = false;
+
+            foreach (var erpSupplier in erpResult.Value
+                .Where(s => !string.IsNullOrWhiteSpace(s.SupplierId))
+                .GroupBy(s => s.SupplierId!.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First()))
+            {
+                var id = Truncate(erpSupplier.SupplierId!.Trim(), 50);
+                var rawName = erpSupplier.Name ?? erpSupplier.SupplierName;
+                var name = Truncate(string.IsNullOrWhiteSpace(rawName) ? id : rawName.Trim(), 200);
+                var status = string.IsNullOrWhiteSpace(erpSupplier.Status) ? "N" : erpSupplier.Status.Trim()[..1];
+
+                if (existingMap.TryGetValue(id, out var local))
+                {
+                    local.SupplierName = name;
+                    local.Status = status;
+                    local.Email = TruncateOrNull(erpSupplier.Email, 100) ?? local.Email;
+                    local.PhoneNumber = TruncateOrNull(erpSupplier.Telephone, 20) ?? local.PhoneNumber;
+                    local.Address = TruncateOrNull(erpSupplier.Address, 255) ?? local.Address;
+                    local.City = TruncateOrNull(erpSupplier.City, 50) ?? local.City;
+                    local.PostalCode = TruncateOrNull(erpSupplier.PostalCode, 20) ?? local.PostalCode;
+                    local.Country = TruncateOrNull(erpSupplier.CountryCode, 50) ?? local.Country;
+                    local.UpdatedAtUtc = now;
+                    local.LastSyncedAtUtc = now;
+
+                    _unitOfWork.Suppliers.Update(local);
+                }
+                else
+                {
+                    var created = new Supplier
+                    {
+                        SupplierId = id,
+                        SupplierName = name,
+                        Status = status,
+                        Email = TruncateOrNull(erpSupplier.Email, 100),
+                        PhoneNumber = TruncateOrNull(erpSupplier.Telephone, 20),
+                        Address = TruncateOrNull(erpSupplier.Address, 255),
+                        City = TruncateOrNull(erpSupplier.City, 50),
+                        PostalCode = TruncateOrNull(erpSupplier.PostalCode, 20),
+                        Country = TruncateOrNull(erpSupplier.CountryCode, 50),
+                        CreatedAtUtc = now,
+                        UpdatedAtUtc = now,
+                        LastSyncedAtUtc = now
+                    };
+                    existingMap[id] = created;
+                    await _unitOfWork.Suppliers.AddAsync(created);
+                }
+
+                persistedAny = true;
+            }
+
+            if (persistedAny)
+            {
+                await _unitOfWork.CompleteAsync(cancellationToken);
+            }
+
             var liveSuppliers = erpResult.Value.Select(MapSupplierListDto)
                 .OrderBy(s => s.SupplierName)
                 .ToList();
@@ -96,9 +160,9 @@ public class SupplierService : ISupplierService
             return Result.Failure<SupplierDetailsDto?>("Unit4 ERP returned a supplier without a name.");
         }
 
-        var returnedId = string.IsNullOrWhiteSpace(erpSupplier.SupplierId)
-            ? supplierId
-            : erpSupplier.SupplierId;
+        var returnedId = Truncate(
+            (string.IsNullOrWhiteSpace(erpSupplier.SupplierId) ? supplierId : erpSupplier.SupplierId).Trim(),
+            50);
         var now = DateTime.UtcNow;
         local ??= await _unitOfWork.Suppliers.GetByIdAsync(returnedId);
 
@@ -112,14 +176,14 @@ public class SupplierService : ISupplierService
             await _unitOfWork.Suppliers.AddAsync(local);
         }
 
-        local.SupplierName = supplierName;
-        local.Status = erpSupplier.Status ?? local.Status;
-        local.Email = erpSupplier.Email;
-        local.PhoneNumber = erpSupplier.Telephone;
-        local.Address = erpSupplier.Address;
-        local.City = erpSupplier.City;
-        local.PostalCode = erpSupplier.PostalCode;
-        local.Country = erpSupplier.CountryCode;
+        local.SupplierName = Truncate(supplierName.Trim(), 200);
+        local.Status = string.IsNullOrWhiteSpace(erpSupplier.Status) ? local.Status : erpSupplier.Status.Trim()[..1];
+        local.Email = TruncateOrNull(erpSupplier.Email, 100);
+        local.PhoneNumber = TruncateOrNull(erpSupplier.Telephone, 20);
+        local.Address = TruncateOrNull(erpSupplier.Address, 255);
+        local.City = TruncateOrNull(erpSupplier.City, 50);
+        local.PostalCode = TruncateOrNull(erpSupplier.PostalCode, 20);
+        local.Country = TruncateOrNull(erpSupplier.CountryCode, 50);
         local.UpdatedAtUtc = now;
         local.LastSyncedAtUtc = now;
 
@@ -449,5 +513,15 @@ public class SupplierService : ISupplierService
                     : null
             }
         };
+    }
+
+    private static string Truncate(string value, int maxLength)
+        => value.Length <= maxLength ? value : value[..maxLength];
+
+    private static string? TruncateOrNull(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
 }
