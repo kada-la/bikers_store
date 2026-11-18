@@ -1,0 +1,245 @@
+@page "/purchase-orders/create"
+@using InventoryManagementSystem.Application.DTOs
+@using Stores.Client.Services
+@inject PurchaseOrderApiService PoService
+@inject NavigationManager Navigation
+
+<PageTitle>Raise Purchase Order</PageTitle>
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-cart-plus text-primary me-2"></i> Raise Purchase Order</h1>
+        <p class="text-muted mb-0">Replenish inventory items locally and optionally submit live to Unit4 Business World.</p>
+    </div>
+    <a href="/purchase-orders" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to Purchase Orders</a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+@if (isLoading || model == null)
+{
+    <div class="d-flex justify-content-center py-5"><div class="spinner-border text-primary" role="status"></div></div>
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="SubmitOrder">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="alert alert-danger" />
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-white border-bottom py-3"><h5 class="card-title fw-bold mb-0"><i class="bi bi-truck text-primary me-2"></i> Order Header</h5></div>
+                    <div class="card-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Supplier <span class="text-danger">*</span></label>
+                            <InputSelect @bind-Value="model.SupplierId" class="form-select">
+                                <option value="">-- Select Supplier --</option>
+                                @foreach (var sup in model.AvailableSuppliers)
+                                {
+                                    <option value="@sup.SupplierId">@sup.SupplierName (@sup.SupplierId)</option>
+                                }
+                            </InputSelect>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Order Date</label>
+                                <InputDate @bind-Value="model.OrderDate" class="form-control" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Due Date</label>
+                                <InputDate @bind-Value="model.DeliveryDate" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Currency</label>
+                                <InputSelect @bind-Value="model.CurrencyCode" class="form-select">
+                                    <option value="KES">KES</option>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="GBP">GBP</option>
+                                </InputSelect>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Warehouse</label>
+                                <InputText @bind-Value="model.WarehouseCode" class="form-control text-uppercase" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Requested By</label>
+                                <InputText @bind-Value="model.RequestedBy" class="form-control" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Payment Terms</label>
+                                <InputText @bind-Value="model.PaymentTermsId" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Reference / Note</label>
+                            <InputText @bind-Value="model.ExternalReference" class="form-control" placeholder="e.g. Monthly STORE1 restock" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Delivery Address</label>
+                            <InputTextArea @bind-Value="model.DeliveryAddress" class="form-control" rows="2" />
+                        </div>
+
+                        <div class="form-check form-switch">
+                            <InputCheckbox @bind-Value="model.SubmitToErp" class="form-check-input" id="submitErpSwitch" />
+                            <label class="form-check-label fw-semibold" for="submitErpSwitch">Submit Live to Unit4 ERP</label>
+                            <small class="text-muted d-block fs-8">Posts to Unit4 <code>POST /v1/purchase-orders</code> or records locally with ERP validation feedback.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-3 bg-primary text-white p-4">
+                    <span class="text-uppercase opacity-75 fs-7 fw-semibold d-block">Purchase Order Total</span>
+                    <div class="d-flex justify-content-between align-items-baseline mt-2">
+                        <span class="fs-5 fw-medium">Total:</span>
+                        <h2 class="fw-bold mb-0">@model.CurrencyCode @GrandTotal.ToString("N2")</h2>
+                    </div>
+                    <div class="mt-2 opacity-75 fs-7">@model.Lines.Count line item(s)</div>
+                    <hr class="border-white opacity-25 my-3" />
+                    <button type="submit" class="btn btn-light text-primary fw-bold w-100 py-2 shadow-sm" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2"></span><span>Creating Purchase Order...</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-check-circle-fill me-1"></i><span>Save &amp; Create Purchase Order</span>
+                        }
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-8">
+                <div class="card border-0 shadow-sm rounded-3">
+                    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title fw-bold mb-0"><i class="bi bi-list-check text-primary me-2"></i> Order Line Items</h5>
+                        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" @onclick="AddLine">
+                            <i class="bi bi-plus-lg"></i> Add Line Item
+                        </button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th style="width: 38%;">Product (SKU)</th>
+                                    <th style="width: 14%;" class="text-center">UoM</th>
+                                    <th style="width: 16%;" class="text-end">Unit Price</th>
+                                    <th style="width: 14%;" class="text-center">Qty</th>
+                                    <th style="width: 14%;" class="text-end">Subtotal</th>
+                                    <th style="width: 4%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var line in model.Lines)
+                                {
+                                    <tr>
+                                        <td>
+                                            <select class="form-select form-select-sm" value="@line.ProductId" @onchange="e => OnProductChanged(line, e)">
+                                                <option value="">-- Select Product --</option>
+                                                @foreach (var p in model.AvailableProducts)
+                                                {
+                                                    <option value="@p.ProductId">[@p.ProductId] @p.ProductName (Stock: @p.StockQuantity)</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td><input type="text" class="form-control form-control-sm text-center text-uppercase" @bind="line.UnitOfMeasure" /></td>
+                                        <td><input type="number" step="0.01" min="0" class="form-control form-control-sm text-end" @bind-value="line.UnitPrice" @bind-value:event="oninput" /></td>
+                                        <td><input type="number" step="1" min="1" class="form-control form-control-sm text-center" @bind-value="line.Quantity" @bind-value:event="oninput" /></td>
+                                        <td class="text-end fw-bold">@model.CurrencyCode @((line.Quantity * line.UnitPrice).ToString("N2"))</td>
+                                        <td class="text-center">
+                                            <button type="button" class="btn btn-sm btn-link text-danger p-0" @onclick="() => RemoveLine(line)"><i class="bi bi-x-circle-fill fs-5"></i></button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "supplierId")]
+    public string? SupplierId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "productIds")]
+    public string? ProductIds { get; set; }
+
+    private PurchaseOrderCreateDto? model;
+    private bool isLoading = true;
+    private bool isSubmitting;
+    private string? errorMessage;
+
+    private decimal GrandTotal => model?.Lines.Sum(l => l.Quantity * l.UnitPrice) ?? 0m;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (ctx, err) = await PoService.GetCreateContextAsync(SupplierId, ProductIds);
+        model = ctx;
+        errorMessage = err;
+        isLoading = false;
+    }
+
+    private void AddLine()
+    {
+        model?.Lines.Add(new PurchaseOrderLineCreateDto
+        {
+            Quantity = 10,
+            UnitOfMeasure = "UN",
+            WarehouseCode = model?.WarehouseCode ?? "STORE1",
+            AccountCode = "41000",
+            DeliveryDate = model?.DeliveryDate
+        });
+    }
+
+    private void RemoveLine(PurchaseOrderLineCreateDto line)
+    {
+        if (model != null && model.Lines.Count > 1)
+            model.Lines.Remove(line);
+    }
+
+    private void OnProductChanged(PurchaseOrderLineCreateDto line, ChangeEventArgs e)
+    {
+        var pid = e.Value?.ToString() ?? string.Empty;
+        line.ProductId = pid;
+        var matched = model?.AvailableProducts.FirstOrDefault(p => string.Equals(p.ProductId, pid, StringComparison.OrdinalIgnoreCase));
+        if (matched != null)
+        {
+            line.ProductDescription = matched.ProductName;
+            line.UnitPrice = matched.Price;
+            line.UnitOfMeasure = string.IsNullOrWhiteSpace(matched.UnitOfMeasure) ? "UN" : matched.UnitOfMeasure;
+            line.WarehouseCode = string.IsNullOrWhiteSpace(matched.WarehouseCode) ? (model?.WarehouseCode ?? "STORE1") : matched.WarehouseCode;
+        }
+    }
+
+    private async Task SubmitOrder()
+    {
+        if (model == null) return;
+        isSubmitting = true;
+        errorMessage = null;
+        var (created, err) = await PoService.CreateAsync(model);
+        isSubmitting = false;
+        if (err != null)
+        {
+            errorMessage = err;
+            return;
+        }
+
+        Navigation.NavigateTo($"/purchase-orders/details/{created!.OrderNumber}");
+    }
+}

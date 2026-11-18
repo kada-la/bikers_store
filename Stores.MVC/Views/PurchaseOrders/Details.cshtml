@@ -1,0 +1,199 @@
+@model PurchaseOrderDetailsDto
+@{
+    ViewData["Title"] = $"Purchase Order #{Model.OrderNumber}";
+    var totalOrdered = Model.Lines.Sum(l => l.Quantity);
+    var totalDelivered = Model.Lines.Sum(l => l.DeliveredQuantity);
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h1 class="page-title mb-0"><i class="bi bi-receipt-cutoff text-primary me-2"></i> Purchase Order #@Model.OrderNumber</h1>
+            @{
+                var badgeClass = Model.OrderStatus switch
+                {
+                    "F" => "bg-success-subtle text-success",
+                    "C" => "bg-danger-subtle text-danger",
+                    "T" => "bg-secondary-subtle text-secondary",
+                    _ => "bg-warning-subtle text-warning"
+                };
+            }
+            <span class="badge @badgeClass fs-7 px-3 py-2">@Model.StatusLabel (@Model.OrderStatus)</span>
+            @if (Model.IsSyncedToErp)
+            {
+                <span class="badge bg-info-subtle text-info fs-7 px-3 py-2"><i class="bi bi-cloud-check me-1"></i> Unit4 Synced</span>
+            }
+            else
+            {
+                <span class="badge bg-light text-secondary border fs-7 px-3 py-2">@(Model.ErpSyncStatus ?? "Local")</span>
+            }
+        </div>
+        <p class="text-muted mb-0 mt-1">
+            Company <strong>@Model.CompanyId</strong> &bull; Order Date: @Model.OrderDate.ToString("yyyy-MM-dd")
+            @if (Model.LastSyncedAtUtc.HasValue)
+            {
+                <span> &bull; Last Synced: @Model.LastSyncedAtUtc.Value.ToString("yyyy-MM-dd HH:mm") UTC</span>
+            }
+        </p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.OrderNumber < 90000000)
+        {
+            <form asp-action="SyncOrder" asp-route-id="@Model.OrderNumber" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-primary d-flex align-items-center gap-2">
+                    <i class="bi bi-arrow-repeat"></i> Refresh from Unit4
+                </button>
+            </form>
+        }
+        @if (!string.Equals(Model.OrderStatus, "C", StringComparison.OrdinalIgnoreCase))
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.OrderNumber" method="post" class="d-inline"
+                  onsubmit="return confirm('Cancel Purchase Order #@Model.OrderNumber?');">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger d-flex align-items-center gap-2">
+                    <i class="bi bi-x-circle"></i> Cancel Order
+                </button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-arrow-left"></i> Back to Purchase Orders
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErpSyncMessage) && !Model.IsSyncedToErp)
+{
+    <div class="alert alert-warning border-0 shadow-sm mb-4">
+        <i class="bi bi-info-circle-fill me-2"></i> <strong>Unit4 ERP Note:</strong> @Model.ErpSyncMessage
+    </div>
+}
+
+<div class="row g-4 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white border-bottom py-3">
+                <h5 class="card-title fw-bold mb-0 text-dark"><i class="bi bi-truck text-primary me-2"></i> Vendor &amp; Delivery</h5>
+            </div>
+            <div class="card-body p-4">
+                <dl class="row mb-0 gy-2">
+                    <dt class="col-sm-4 text-muted">Supplier:</dt>
+                    <dd class="col-sm-8">
+                        <a asp-controller="Suppliers" asp-action="Details" asp-route-id="@Model.SupplierId" class="fw-bold text-primary text-decoration-none">
+                            @Model.SupplierName
+                        </a>
+                        <code class="ms-1 text-muted">(@Model.SupplierId)</code>
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Warehouse:</dt>
+                    <dd class="col-sm-8"><span class="badge bg-light text-dark border">@(Model.WarehouseCode ?? "Not specified")</span></dd>
+
+                    <dt class="col-sm-4 text-muted">Delivery Date:</dt>
+                    <dd class="col-sm-8">@(Model.DeliveryDate?.ToString("yyyy-MM-dd") ?? "Not specified")</dd>
+
+                    <dt class="col-sm-4 text-muted">Delivery Address:</dt>
+                    <dd class="col-sm-8 text-muted" style="white-space: pre-line;">@(string.IsNullOrWhiteSpace(Model.DeliveryAddress) ? "Standard Store Receiving" : Model.DeliveryAddress)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-header bg-white border-bottom py-3">
+                <h5 class="card-title fw-bold mb-0 text-dark"><i class="bi bi-bank text-primary me-2"></i> Commercial &amp; Audit Summary</h5>
+            </div>
+            <div class="card-body p-4">
+                <dl class="row mb-0 gy-2">
+                    <dt class="col-sm-4 text-muted">Total Amount:</dt>
+                    <dd class="col-sm-8 fw-bold fs-4 text-success">@Model.CurrencyCode @Model.TotalCurrencyAmount.ToString("N2")</dd>
+
+                    <dt class="col-sm-4 text-muted">Delivered Units:</dt>
+                    <dd class="col-sm-8">@totalDelivered.ToString("0.##") of @totalOrdered.ToString("0.##")</dd>
+
+                    <dt class="col-sm-4 text-muted">Payment Terms:</dt>
+                    <dd class="col-sm-8">Terms @(Model.PaymentTermsId ?? "30") &bull; Method @(Model.PaymentMethod ?? "IE")</dd>
+
+                    <dt class="col-sm-4 text-muted">Requested By:</dt>
+                    <dd class="col-sm-8">@(Model.RequestedBy ?? "Storekeeper") @(string.IsNullOrWhiteSpace(Model.Responsible) ? "" : $" / Buyer: {Model.Responsible}")</dd>
+
+                    @if (Model.RequisitionNumber.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">Requisition #:</dt>
+                        <dd class="col-sm-8"><code>@Model.RequisitionNumber</code></dd>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ExternalReference))
+                    {
+                        <dt class="col-sm-4 text-muted">Reference:</dt>
+                        <dd class="col-sm-8">@Model.ExternalReference</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Line Items -->
+<div class="card border-0 shadow-sm rounded-3 mb-4">
+    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+        <h5 class="card-title fw-bold mb-0 text-dark"><i class="bi bi-list-ol text-primary me-2"></i> Order Line Items (@Model.Lines.Count)</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th class="text-center">#</th>
+                    <th>SKU &amp; Description</th>
+                    <th>Warehouse / Account</th>
+                    <th class="text-center">Ordered / Delivered</th>
+                    <th class="text-end">Unit Price</th>
+                    <th class="text-end">Line Total</th>
+                    <th class="text-center">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in Model.Lines)
+                {
+                    var linePct = line.Quantity > 0
+                        ? Math.Min(100, (int)Math.Round(line.DeliveredQuantity / line.Quantity * 100m))
+                        : 0;
+                    <tr>
+                        <td class="text-center fw-semibold text-muted">@line.LineNumber</td>
+                        <td>
+                            <code class="text-primary fw-semibold">@line.ProductId</code>
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@line.ProductId" class="fw-bold text-dark text-decoration-none d-block hover-primary">
+                                @line.ProductDescription
+                            </a>
+                            @if (!string.IsNullOrWhiteSpace(line.ProductText))
+                            {
+                                <small class="text-muted d-block text-truncate" style="max-width: 340px;" title="@line.ProductText">@line.ProductText</small>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border">@(line.WarehouseCode ?? "-")</span>
+                            @if (!string.IsNullOrWhiteSpace(line.AccountCode))
+                            {
+                                <small class="text-muted d-block fs-8">Acct: @line.AccountCode</small>
+                            }
+                        </td>
+                        <td class="text-center" style="min-width: 140px;">
+                            <div class="fs-7 fw-semibold mb-1">@line.DeliveredQuantity.ToString("0.##") / @line.Quantity.ToString("0.##") @line.UnitOfMeasure</div>
+                            <div class="progress" style="height: 5px;">
+                                <div class="progress-bar @(linePct >= 100 ? "bg-success" : "bg-primary")" style="width: @linePct%"></div>
+                            </div>
+                        </td>
+                        <td class="text-end">@Model.CurrencyCode @line.UnitPrice.ToString("N2")</td>
+                        <td class="text-end fw-bold">@Model.CurrencyCode @line.CurrencyAmount.ToString("N2")</td>
+                        <td class="text-center">
+                            <span class="badge @(line.LineStatus == "F" ? "bg-success-subtle text-success" : line.LineStatus == "C" ? "bg-danger-subtle text-danger" : "bg-warning-subtle text-warning")">
+                                @PurchaseOrderListDto.FormatPoStatus(line.LineStatus)
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

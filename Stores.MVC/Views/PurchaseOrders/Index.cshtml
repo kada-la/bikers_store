@@ -1,0 +1,568 @@
+@model IReadOnlyList<PurchaseOrderListDto>
+@{
+    ViewData["Title"] = "Purchase Orders & Replenishment";
+    var searchTerm = ViewData["SearchTerm"] as string;
+    var selectedStatus = ViewData["SelectedStatus"] as string;
+    var selectedSupplier = ViewData["SelectedSupplier"] as string;
+    var warehouseCode = ViewData["WarehouseCode"] as string;
+    var reqWarehouse = ViewData["ReqWarehouse"] as string ?? "STORE1";
+    var activeTab = (ViewData["ActiveTab"] as string ?? "orders").ToLowerInvariant();
+
+    var replenishment = ViewBag.Replenishment as IReadOnlyList<ReplenishmentSuggestionDto> ?? Array.Empty<ReplenishmentSuggestionDto>();
+    var suppliers = ViewBag.Suppliers as IReadOnlyList<SupplierLookupDto> ?? Array.Empty<SupplierLookupDto>();
+    var requisitions = ViewBag.Requisitions as IReadOnlyList<RequisitionSummaryDto> ?? Array.Empty<RequisitionSummaryDto>();
+    var requisitionsError = ViewBag.RequisitionsError as string;
+
+    var openCount = Model.Count(o => string.Equals(o.OrderStatus, "O", StringComparison.OrdinalIgnoreCase));
+    var kesTotal = Model.Where(o => string.Equals(o.CurrencyCode, "KES", StringComparison.OrdinalIgnoreCase)).Sum(o => o.TotalCurrencyAmount);
+    var criticalLowCount = replenishment.Count(r => r.AvailableQuantity <= 0);
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-cart-check text-primary me-2"></i> Purchase Orders &amp; Replenishment</h1>
+        <p class="text-muted mb-0">Monitor Unit4 ERP purchase orders, restock low-inventory STORE1 items, and track live requisitions.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <div class="btn-group">
+            <form asp-action="SyncFromErp" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="warehouseCode" value="STORE1" />
+                <input type="hidden" name="limit" value="15" />
+                <button type="submit" class="btn btn-outline-primary d-flex align-items-center gap-2">
+                    <i class="bi bi-arrow-repeat"></i> Sync STORE1 POs from Unit4
+                </button>
+            </form>
+            <button type="button" class="btn btn-outline-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="visually-hidden">Sync Options</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li>
+                    <form asp-action="SyncFromErp" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="warehouseCode" value="" />
+                        <input type="hidden" name="limit" value="15" />
+                        <button type="submit" class="dropdown-item">
+                            <i class="bi bi-globe text-primary me-2"></i>Sync Latest Company POs (All Warehouses)
+                        </button>
+                    </form>
+                </li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#syncSinglePoModal">
+                        <i class="bi bi-hash text-success me-2"></i>Pull Specific PO by Order #...
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <a asp-action="Create" class="btn btn-primary d-flex align-items-center gap-2">
+            <i class="bi bi-plus-circle"></i> Raise Purchase Order
+        </a>
+    </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body">
+                <span class="text-muted fs-7 fw-semibold text-uppercase d-block">Synced Purchase Orders</span>
+                <div class="d-flex align-items-baseline justify-content-between mt-2">
+                    <h3 class="fw-bold mb-0 text-dark">@Model.Count</h3>
+                    <span class="badge bg-primary-subtle text-primary">@Model.Count(m => m.IsSyncedToErp) in ERP</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body">
+                <span class="text-muted fs-7 fw-semibold text-uppercase d-block">Open Orders</span>
+                <div class="d-flex align-items-baseline justify-content-between mt-2">
+                    <h3 class="fw-bold mb-0 text-warning">@openCount</h3>
+                    <span class="text-muted fs-7">Awaiting Delivery</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body">
+                <span class="text-muted fs-7 fw-semibold text-uppercase d-block">KES Order Volume</span>
+                <div class="d-flex align-items-baseline justify-content-between mt-2">
+                    <h3 class="fw-bold mb-0 text-success">KES @kesTotal.ToString("N0")</h3>
+                    <span class="text-muted fs-7">Local Currency</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-3 h-100">
+            <div class="card-body">
+                <span class="text-muted fs-7 fw-semibold text-uppercase d-block">Low-Stock Queue (@reqWarehouse)</span>
+                <div class="d-flex align-items-baseline justify-content-between mt-2">
+                    <h3 class="fw-bold mb-0 @(replenishment.Count > 0 ? "text-danger" : "text-success")">@replenishment.Count</h3>
+                    <span class="badge @(criticalLowCount > 0 ? "bg-danger-subtle text-danger" : "bg-light text-muted border")">
+                        @criticalLowCount out of stock
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Navigation Tabs -->
+<ul class="nav nav-pills gap-2 mb-4" id="purchasingTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <a asp-action="Index" asp-route-tab="orders" asp-route-searchTerm="@searchTerm" asp-route-status="@selectedStatus" asp-route-supplierId="@selectedSupplier" asp-route-warehouseCode="@warehouseCode"
+           class="nav-link px-3 py-2 fw-semibold @(activeTab == "orders" ? "active shadow-sm" : "bg-white text-dark border")">
+            <i class="bi bi-receipt-cutoff me-1"></i> Purchase Orders
+            <span class="badge @(activeTab == "orders" ? "bg-white text-primary" : "bg-light text-dark") ms-1">@Model.Count</span>
+        </a>
+    </li>
+    <li class="nav-item" role="presentation">
+        <a asp-action="Index" asp-route-tab="replenishment" asp-route-reqWarehouse="@reqWarehouse" asp-route-supplierId="@selectedSupplier"
+           class="nav-link px-3 py-2 fw-semibold @(activeTab == "replenishment" ? "active shadow-sm" : "bg-white text-dark border")">
+            <i class="bi bi-exclamation-diamond me-1"></i> Low-Stock Replenishment Queue
+            <span class="badge @(replenishment.Count > 0 ? "bg-danger text-white" : "bg-success-subtle text-success") ms-1">@replenishment.Count</span>
+        </a>
+    </li>
+    <li class="nav-item" role="presentation">
+        <a asp-action="Index" asp-route-tab="requisitions"
+           class="nav-link px-3 py-2 fw-semibold @(activeTab == "requisitions" ? "active shadow-sm" : "bg-white text-dark border")">
+            <i class="bi bi-file-earmark-text me-1"></i> Unit4 Requisitions (Live)
+        </a>
+    </li>
+</ul>
+
+@if (activeTab == "orders")
+{
+    <!-- Filter Bar -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body p-3">
+            <form method="get" asp-action="Index" class="row g-2 align-items-center">
+                <input type="hidden" name="tab" value="orders" />
+                <div class="col-12 col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" name="searchTerm" class="form-control border-start-0" placeholder="Order #, SKU, product, supplier, or requester..." value="@searchTerm" />
+                    </div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Statuses</option>
+                        <option value="O" selected="@(selectedStatus == "O")">Open (O)</option>
+                        <option value="F" selected="@(selectedStatus == "F")">Fulfilled (F)</option>
+                        <option value="C" selected="@(selectedStatus == "C")">Cancelled (C)</option>
+                        <option value="T" selected="@(selectedStatus == "T")">Terminated (T)</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <select name="warehouseCode" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Warehouses</option>
+                        <option value="STORE1" selected="@(warehouseCode == "STORE1")">STORE1</option>
+                    </select>
+                </div>
+                <div class="col-8 col-md-2">
+                    <select name="supplierId" class="form-select" onchange="this.form.submit()">
+                        <option value="">All Suppliers</option>
+                        @foreach (var sup in suppliers)
+                        {
+                            <option value="@sup.SupplierId" selected="@(string.Equals(selectedSupplier, sup.SupplierId, StringComparison.OrdinalIgnoreCase))">
+                                @sup.SupplierName (@sup.SupplierId)
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-4 col-md-2 d-flex gap-2 justify-content-end">
+                    <button type="submit" class="btn btn-dark btn-sm px-3">Filter</button>
+                    @if (!string.IsNullOrWhiteSpace(searchTerm) || !string.IsNullOrWhiteSpace(selectedStatus) || !string.IsNullOrWhiteSpace(selectedSupplier) || !string.IsNullOrWhiteSpace(warehouseCode))
+                    {
+                        <a asp-action="Index" asp-route-tab="orders" class="btn btn-outline-secondary btn-sm">Reset</a>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PO Table -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th>Order #</th>
+                        <th>Supplier</th>
+                        <th>Order Date</th>
+                        <th>Warehouse</th>
+                        <th class="text-center">Fulfillment</th>
+                        <th class="text-end">Total Amount</th>
+                        <th class="text-center">ERP Sync</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        @foreach (var po in Model)
+                        {
+                            var pct = po.TotalOrderedUnits > 0
+                                ? Math.Min(100, (int)Math.Round(po.TotalDeliveredUnits / po.TotalOrderedUnits * 100m))
+                                : 0;
+                            <tr>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@po.OrderNumber" class="fw-bold text-primary text-decoration-none">
+                                        #@po.OrderNumber
+                                    </a>
+                                    @if (!string.IsNullOrWhiteSpace(po.RequestedBy))
+                                    {
+                                        <small class="text-muted d-block fs-8">By: @po.RequestedBy</small>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-controller="Suppliers" asp-action="Details" asp-route-id="@po.SupplierId" class="fw-semibold text-dark text-decoration-none hover-primary">
+                                        @po.SupplierName
+                                    </a>
+                                    <small class="text-muted d-block"><code>@po.SupplierId</code></small>
+                                </td>
+                                <td>
+                                    <span>@po.OrderDate.ToString("yyyy-MM-dd")</span>
+                                    @if (po.DeliveryDate.HasValue)
+                                    {
+                                        <small class="text-muted d-block fs-8">Due: @po.DeliveryDate.Value.ToString("yyyy-MM-dd")</small>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(po.WarehouseCode))
+                                    {
+                                        <span class="badge bg-light text-dark border">@po.WarehouseCode</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fs-7">Direct</span>
+                                    }
+                                </td>
+                                <td class="text-center" style="min-width: 140px;">
+                                    <div class="d-flex justify-content-between fs-8 text-muted mb-1">
+                                        <span>@po.LineCount line(s)</span>
+                                        <span>@po.TotalDeliveredUnits.ToString("0.##") / @po.TotalOrderedUnits.ToString("0.##")</span>
+                                    </div>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar @(pct >= 100 ? "bg-success" : "bg-primary")" style="width: @pct%"></div>
+                                    </div>
+                                </td>
+                                <td class="text-end fw-bold text-dark">
+                                    @po.CurrencyCode @po.TotalCurrencyAmount.ToString("N2")
+                                </td>
+                                <td class="text-center">
+                                    @if (po.IsSyncedToErp)
+                                    {
+                                        <span class="badge bg-info-subtle text-info"><i class="bi bi-cloud-check me-1"></i>Synced</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-secondary border" title="@po.ErpSyncStatus">@(po.ErpSyncStatus ?? "Local")</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @{
+                                        var statusBadge = po.OrderStatus switch
+                                        {
+                                            "F" => "bg-success-subtle text-success",
+                                            "C" => "bg-danger-subtle text-danger",
+                                            "T" => "bg-secondary-subtle text-secondary",
+                                            _ => "bg-warning-subtle text-warning"
+                                        };
+                                    }
+                                    <span class="badge @statusBadge px-2 py-1">@po.StatusLabel (@po.OrderStatus)</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Details" asp-route-id="@po.OrderNumber" class="btn btn-outline-info" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        @if (po.OrderNumber < 90000000)
+                                        {
+                                            <form asp-action="SyncOrder" asp-route-id="@po.OrderNumber" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-outline-primary" title="Refresh from Unit4 ERP">
+                                                    <i class="bi bi-arrow-repeat"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center py-5 text-muted">
+                                <i class="bi bi-cart-x fs-2 d-block mb-2"></i>
+                                No purchase orders found locally. Click <strong>Sync STORE1 POs from Unit4</strong> above or <strong>Raise Purchase Order</strong>.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else if (activeTab == "replenishment")
+{
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+            <div>
+                <h5 class="fw-bold mb-0 text-dark">Low-Stock Replenishment Queue</h5>
+                <small class="text-muted">Active stocked products where available stock is at or below the product reorder threshold.</small>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <form method="get" asp-action="Index" class="d-flex gap-2 align-items-center">
+                    <input type="hidden" name="tab" value="replenishment" />
+                    <select name="reqWarehouse" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="STORE1" selected="@(reqWarehouse == "STORE1")">STORE1 Warehouse</option>
+                        <option value="" selected="@(string.IsNullOrWhiteSpace(reqWarehouse))">All Stocked Warehouses</option>
+                    </select>
+                </form>
+                <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold" id="bulkCreatePoBtn" disabled>
+                    <i class="bi bi-cart-plus me-1"></i> Create PO for Selected (<span id="selectedLowStockCount">0</span>)
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th style="width: 40px;" class="text-center">
+                            <input type="checkbox" class="form-check-input" id="selectAllLowStock" />
+                        </th>
+                        <th>SKU &amp; Product</th>
+                        <th>Primary Supplier</th>
+                        <th class="text-center">Warehouse</th>
+                        <th class="text-center">Available / Reorder Pt</th>
+                        <th class="text-center">Recommended Order</th>
+                        <th class="text-end">Est. Unit Cost</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (replenishment.Any())
+                    {
+                        @foreach (var item in replenishment)
+                        {
+                            <tr>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input low-stock-check" value="@item.ProductId" data-supplier="@item.SupplierId" />
+                                </td>
+                                <td>
+                                    <code class="text-primary fw-semibold">@item.ProductId</code>
+                                    <a asp-controller="Products" asp-action="Details" asp-route-id="@item.ProductId" class="fw-bold text-dark text-decoration-none d-block hover-primary">
+                                        @item.ProductName
+                                    </a>
+                                    <small class="text-muted">@item.CategoryName</small>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(item.SupplierId))
+                                    {
+                                        <span class="fw-medium">@item.SupplierName</span>
+                                        <small class="text-muted d-block"><code>@item.SupplierId</code></small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fst-italic">Unassigned</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-light text-dark border">@item.WarehouseCode</span>
+                                </td>
+                                <td class="text-center">
+                                    @if (item.AvailableQuantity <= 0)
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger fw-semibold">0 @item.UnitOfMeasure (Critical)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning fw-semibold">@item.AvailableQuantity @item.UnitOfMeasure</span>
+                                    }
+                                    <small class="text-muted d-block fs-8">Reorder @("@") @item.ReorderLevel | Target @item.TargetStockLevel</small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary-subtle text-primary fs-7 px-2 py-1">+@item.RecommendedQuantity @item.UnitOfMeasure</span>
+                                </td>
+                                <td class="text-end">
+                                    KES @item.EstimatedUnitPrice.ToString("N2")
+                                    <small class="text-muted d-block fs-8">Est: KES @item.EstimatedLineTotal.ToString("N0")</small>
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="Create" asp-route-supplierId="@item.SupplierId" asp-route-productIds="@item.ProductId"
+                                       class="btn btn-sm btn-outline-primary fw-semibold">
+                                        <i class="bi bi-cart-plus me-1"></i> Reorder
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                <i class="bi bi-check-circle text-success fs-2 d-block mb-2"></i>
+                                All active stocked items are above their reorder thresholds.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else if (activeTab == "requisitions")
+{
+    @if (!string.IsNullOrWhiteSpace(requisitionsError))
+    {
+        <div class="alert alert-warning" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @requisitionsError
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-0 text-dark">Recent Unit4 Requisitions (Bounded Live Query)</h5>
+                <small class="text-muted">Queried via indexed filter <code>orderNumber ge 18022650</code> for fast response from Unit4 ERP.</small>
+            </div>
+            <a asp-action="Index" asp-route-tab="requisitions" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-arrow-repeat me-1"></i> Refresh Requisitions
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th>Requisition #</th>
+                        <th>Requested By</th>
+                        <th>Line Items Summary</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-center">Linked PO</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (requisitions.Any())
+                    {
+                        @foreach (var req in requisitions)
+                        {
+                            <tr>
+                                <td>
+                                    <strong class="text-primary">#@req.OrderNumber</strong>
+                                    @if (!string.IsNullOrWhiteSpace(req.RequisitionerId))
+                                    {
+                                        <small class="text-muted d-block">ID: @req.RequisitionerId</small>
+                                    }
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(req.RequestedBy) ? "N/A" : req.RequestedBy)</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border mb-1">@req.LineCount line(s)</span>
+                                    @foreach (var line in req.Lines.Take(2))
+                                    {
+                                        <div class="fs-7 text-muted">
+                                            <code>@line.ProductId</code> @line.ProductDescription &times; @line.Quantity.ToString("0.##") @line.Unit
+                                        </div>
+                                    }
+                                </td>
+                                <td class="text-end fw-bold">@req.CurrencyCode @req.TotalCurrencyAmount.ToString("N2")</td>
+                                <td class="text-center">
+                                    @if (req.LinkedPurchaseOrder.HasValue)
+                                    {
+                                        <form asp-action="SyncOrder" asp-route-id="@req.LinkedPurchaseOrder.Value" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-primary" title="Pull &amp; View Linked PO">
+                                                <i class="bi bi-box-arrow-in-down me-1"></i> PO #@req.LinkedPurchaseOrder.Value
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning">Pending PO</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="bi bi-file-earmark-text fs-2 d-block mb-2"></i>
+                                No live requisitions returned for the current filter window.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Modal: Pull Specific PO from Unit4 -->
+<div class="modal fade" id="syncSinglePoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <form asp-action="SyncOrder" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header bg-light py-3 border-bottom">
+                    <h5 class="modal-title fw-bold text-dark"><i class="bi bi-cloud-arrow-down text-primary me-2"></i> Pull Purchase Order from Unit4</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <label class="form-label fw-semibold">Unit4 Order Number</label>
+                    <input type="number" name="id" class="form-control" placeholder="e.g. 13039217" required min="1" />
+                    <small class="form-text text-muted">Fetches header, delivery instructions, and all line items from Unit4 ERP.</small>
+                </div>
+                <div class="modal-footer bg-light py-2 border-top">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Pull PO</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const selectAll = document.getElementById('selectAllLowStock');
+            const bulkBtn = document.getElementById('bulkCreatePoBtn');
+            const countSpan = document.getElementById('selectedLowStockCount');
+            const checks = document.querySelectorAll('.low-stock-check');
+
+            if (!bulkBtn) return;
+
+            function refreshSelection() {
+                const selected = Array.from(checks).filter(c => c.checked);
+                countSpan.textContent = selected.length;
+                bulkBtn.disabled = selected.length === 0;
+            }
+
+            if (selectAll) {
+                selectAll.addEventListener('change', function () {
+                    checks.forEach(c => c.checked = selectAll.checked);
+                    refreshSelection();
+                });
+            }
+
+            checks.forEach(c => c.addEventListener('change', refreshSelection));
+
+            bulkBtn.addEventListener('click', function () {
+                const selected = Array.from(checks).filter(c => c.checked);
+                if (selected.length === 0) return;
+
+                const ids = selected.map(c => encodeURIComponent(c.value)).join(',');
+                const supplier = selected.map(c => c.dataset.supplier).find(s => s && s.trim().length > 0) || '';
+                const url = `/PurchaseOrders/Create?productIds=${ids}` + (supplier ? `&supplierId=${encodeURIComponent(supplier)}` : '');
+                window.location.href = url;
+            });
+        })();
+    </script>
+}

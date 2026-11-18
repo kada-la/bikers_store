@@ -21,5 +21,6 @@ builder.Services.AddScoped(sp => new HttpClient
 });
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<PurchaseOrderApiService>();
 
 await builder.Build().RunAsync();

@@ -1,0 +1,210 @@
+@page "/purchase-orders/details/{OrderNumber:long}"
+@using InventoryManagementSystem.Application.DTOs
+@using Stores.Client.Services
+@inject PurchaseOrderApiService PoService
+
+<PageTitle>Purchase Order #@OrderNumber</PageTitle>
+
+@if (isLoading)
+{
+    <div class="d-flex justify-content-center py-5"><div class="spinner-border text-primary" role="status"></div></div>
+}
+else if (order == null)
+{
+    <div class="alert alert-warning">Purchase Order #@OrderNumber was not found. <a href="/purchase-orders" class="alert-link">Back to Purchase Orders</a>.</div>
+}
+else
+{
+    <div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h1 class="page-title mb-0"><i class="bi bi-receipt-cutoff text-primary me-2"></i> Purchase Order #@order.OrderNumber</h1>
+                <span class="badge @(order.OrderStatus == "F" ? "bg-success-subtle text-success" : order.OrderStatus == "C" ? "bg-danger-subtle text-danger" : "bg-warning-subtle text-warning") fs-7 px-3 py-2">
+                    @order.StatusLabel (@order.OrderStatus)
+                </span>
+                @if (order.IsSyncedToErp)
+                {
+                    <span class="badge bg-info-subtle text-info fs-7 px-3 py-2"><i class="bi bi-cloud-check me-1"></i> Unit4 Synced</span>
+                }
+                else
+                {
+                    <span class="badge bg-light text-secondary border fs-7 px-3 py-2">@(order.ErpSyncStatus ?? "Local")</span>
+                }
+            </div>
+            <p class="text-muted mb-0 mt-1">Company <strong>@order.CompanyId</strong> &bull; Order Date: @order.OrderDate.ToString("yyyy-MM-dd")</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (order.OrderNumber < 90000000)
+            {
+                <button type="button" class="btn btn-outline-primary" @onclick="RefreshFromErp" disabled="@isBusy">
+                    <i class="bi bi-arrow-repeat me-1"></i> Refresh from Unit4
+                </button>
+            }
+            @if (!string.Equals(order.OrderStatus, "C", StringComparison.OrdinalIgnoreCase))
+            {
+                <button type="button" class="btn btn-outline-danger" @onclick="CancelOrder" disabled="@isBusy">
+                    <i class="bi bi-x-circle me-1"></i> Cancel Order
+                </button>
+            }
+            <a href="/purchase-orders" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i> Back to Purchase Orders</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="alert alert-success" role="status">@successMessage</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(order.ErpSyncMessage) && !order.IsSyncedToErp)
+    {
+        <div class="alert alert-warning border-0 shadow-sm mb-4">
+            <i class="bi bi-info-circle-fill me-2"></i> <strong>Unit4 ERP Note:</strong> @order.ErpSyncMessage
+        </div>
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3"><h5 class="card-title fw-bold mb-0"><i class="bi bi-truck text-primary me-2"></i> Vendor &amp; Delivery</h5></div>
+                <div class="card-body p-4">
+                    <dl class="row mb-0 gy-2">
+                        <dt class="col-sm-4 text-muted">Supplier:</dt>
+                        <dd class="col-sm-8">
+                            <a href="@($"/suppliers/details/{Uri.EscapeDataString(order.SupplierId)}")" class="fw-bold text-primary text-decoration-none">@order.SupplierName</a>
+                            <code class="ms-1 text-muted">(@order.SupplierId)</code>
+                        </dd>
+                        <dt class="col-sm-4 text-muted">Warehouse:</dt>
+                        <dd class="col-sm-8"><span class="badge bg-light text-dark border">@(order.WarehouseCode ?? "Not specified")</span></dd>
+                        <dt class="col-sm-4 text-muted">Delivery Date:</dt>
+                        <dd class="col-sm-8">@(order.DeliveryDate?.ToString("yyyy-MM-dd") ?? "Not specified")</dd>
+                        <dt class="col-sm-4 text-muted">Delivery Address:</dt>
+                        <dd class="col-sm-8 text-muted" style="white-space: pre-line;">@(string.IsNullOrWhiteSpace(order.DeliveryAddress) ? "Standard Store Receiving" : order.DeliveryAddress)</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3"><h5 class="card-title fw-bold mb-0"><i class="bi bi-bank text-primary me-2"></i> Commercial &amp; Audit Summary</h5></div>
+                <div class="card-body p-4">
+                    <dl class="row mb-0 gy-2">
+                        <dt class="col-sm-4 text-muted">Total Amount:</dt>
+                        <dd class="col-sm-8 fw-bold fs-4 text-success">@order.CurrencyCode @order.TotalCurrencyAmount.ToString("N2")</dd>
+                        <dt class="col-sm-4 text-muted">Delivered Units:</dt>
+                        <dd class="col-sm-8">@order.Lines.Sum(l => l.DeliveredQuantity).ToString("0.##") of @order.Lines.Sum(l => l.Quantity).ToString("0.##")</dd>
+                        <dt class="col-sm-4 text-muted">Payment Terms:</dt>
+                        <dd class="col-sm-8">Terms @(order.PaymentTermsId ?? "30") &bull; Method @(order.PaymentMethod ?? "IE")</dd>
+                        <dt class="col-sm-4 text-muted">Requested By:</dt>
+                        <dd class="col-sm-8">@(order.RequestedBy ?? "Storekeeper")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white border-bottom py-3"><h5 class="card-title fw-bold mb-0">Order Line Items (@order.Lines.Count)</h5></div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="text-center">#</th>
+                        <th>SKU &amp; Description</th>
+                        <th>Warehouse / Account</th>
+                        <th class="text-center">Ordered / Delivered</th>
+                        <th class="text-end">Unit Price</th>
+                        <th class="text-end">Line Total</th>
+                        <th class="text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in order.Lines)
+                    {
+                        var linePct = line.Quantity > 0 ? Math.Min(100, (int)Math.Round(line.DeliveredQuantity / line.Quantity * 100m)) : 0;
+                        <tr>
+                            <td class="text-center fw-semibold text-muted">@line.LineNumber</td>
+                            <td>
+                                <code class="text-primary fw-semibold">@line.ProductId</code>
+                                <a href="@($"/products/details/{Uri.EscapeDataString(line.ProductId)}")" class="fw-bold text-dark text-decoration-none d-block">@line.ProductDescription</a>
+                                @if (!string.IsNullOrWhiteSpace(line.ProductText))
+                                {
+                                    <small class="text-muted d-block text-truncate" style="max-width: 340px;">@line.ProductText</small>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">@(line.WarehouseCode ?? "-")</span>
+                                @if (!string.IsNullOrWhiteSpace(line.AccountCode))
+                                {
+                                    <small class="text-muted d-block fs-8">Acct: @line.AccountCode</small>
+                                }
+                            </td>
+                            <td class="text-center" style="min-width: 140px;">
+                                <div class="fs-7 fw-semibold mb-1">@line.DeliveredQuantity.ToString("0.##") / @line.Quantity.ToString("0.##") @line.UnitOfMeasure</div>
+                                <div class="progress" style="height: 5px;"><div class="progress-bar @(linePct >= 100 ? "bg-success" : "bg-primary")" style="width: @linePct%"></div></div>
+                            </td>
+                            <td class="text-end">@order.CurrencyCode @line.UnitPrice.ToString("N2")</td>
+                            <td class="text-end fw-bold">@order.CurrencyCode @line.CurrencyAmount.ToString("N2")</td>
+                            <td class="text-center">
+                                <span class="badge @(line.LineStatus == "F" ? "bg-success-subtle text-success" : line.LineStatus == "C" ? "bg-danger-subtle text-danger" : "bg-warning-subtle text-warning")">
+                                    @PurchaseOrderListDto.FormatPoStatus(line.LineStatus)
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public long OrderNumber { get; set; }
+
+    private PurchaseOrderDetailsDto? order;
+    private bool isLoading = true;
+    private bool isBusy;
+    private string? errorMessage;
+    private string? successMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (loaded, err) = await PoService.GetOrderDetailsAsync(OrderNumber);
+        order = loaded;
+        errorMessage = err;
+        isLoading = false;
+    }
+
+    private async Task RefreshFromErp()
+    {
+        isBusy = true;
+        errorMessage = null;
+        successMessage = null;
+        var (updated, err) = await PoService.SyncSingleOrderAsync(OrderNumber);
+        if (err != null) errorMessage = err;
+        else
+        {
+            order = updated;
+            successMessage = $"Purchase Order #{OrderNumber} synchronized from Unit4 ERP.";
+        }
+        isBusy = false;
+    }
+
+    private async Task CancelOrder()
+    {
+        isBusy = true;
+        errorMessage = null;
+        successMessage = null;
+        var (ok, err) = await PoService.CancelOrderAsync(OrderNumber);
+        if (!ok) errorMessage = err;
+        else
+        {
+            successMessage = $"Purchase Order #{OrderNumber} cancelled.";
+            var (reloaded, _) = await PoService.GetOrderDetailsAsync(OrderNumber);
+            if (reloaded != null) order = reloaded;
+        }
+        isBusy = false;
+    }
+}

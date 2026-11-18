@@ -1,0 +1,235 @@
+@model PurchaseOrderCreateDto
+@{
+    ViewData["Title"] = "Raise Purchase Order";
+}
+
+<div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="page-title mb-1"><i class="bi bi-cart-plus text-primary me-2"></i> Raise Purchase Order</h1>
+        <p class="text-muted mb-0">Replenish inventory items locally and optionally submit live to Unit4 Business World.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Purchase Orders
+    </a>
+</div>
+
+<form asp-action="Create" method="post" id="poForm">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-12 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h5 class="card-title fw-bold mb-0 text-dark"><i class="bi bi-truck text-primary me-2"></i> Order Header</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <label asp-for="SupplierId" class="form-label fw-semibold">Supplier <span class="text-danger">*</span></label>
+                        <select asp-for="SupplierId" class="form-select" required>
+                            <option value="">-- Select Supplier --</option>
+                            @foreach (var sup in Model.AvailableSuppliers)
+                            {
+                                <option value="@sup.SupplierId">@sup.SupplierName (@sup.SupplierId)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="SupplierId" class="text-danger fs-7"></span>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="OrderDate" class="form-label fw-semibold">Order Date</label>
+                            <input asp-for="OrderDate" type="date" class="form-control" value="@Model.OrderDate.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="DeliveryDate" class="form-label fw-semibold">Due Date</label>
+                            <input asp-for="DeliveryDate" type="date" class="form-control" value="@(Model.DeliveryDate?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="CurrencyCode" class="form-label fw-semibold">Currency</label>
+                            <select asp-for="CurrencyCode" class="form-select" id="currencySelect">
+                                <option value="KES">KES</option>
+                                <option value="USD">USD</option>
+                                <option value="EUR">EUR</option>
+                                <option value="GBP">GBP</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="WarehouseCode" class="form-label fw-semibold">Warehouse</label>
+                            <input asp-for="WarehouseCode" class="form-control text-uppercase" />
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="RequestedBy" class="form-label fw-semibold">Requested By</label>
+                            <input asp-for="RequestedBy" class="form-control" />
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="PaymentTermsId" class="form-label fw-semibold">Payment Terms</label>
+                            <input asp-for="PaymentTermsId" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ExternalReference" class="form-label fw-semibold">Reference / Note</label>
+                        <input asp-for="ExternalReference" class="form-control" placeholder="e.g. Monthly STORE1 restock" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DeliveryAddress" class="form-label fw-semibold">Delivery Address</label>
+                        <textarea asp-for="DeliveryAddress" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="form-check form-switch">
+                        <input asp-for="SubmitToErp" class="form-check-input" type="checkbox" role="switch" id="submitErpSwitch" />
+                        <label class="form-check-label fw-semibold" for="submitErpSwitch">Submit Live to Unit4 ERP</label>
+                        <small class="text-muted d-block fs-8">Posts to Unit4 <code>POST /v1/purchase-orders</code> or records locally with ERP validation status.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-3 bg-primary text-white p-4">
+                <span class="text-uppercase opacity-75 fs-7 fw-semibold d-block">Purchase Order Total</span>
+                <div class="d-flex justify-content-between align-items-baseline mt-2">
+                    <span class="fs-5 fw-medium">Total:</span>
+                    <h2 class="fw-bold mb-0" id="grandTotalDisplay">KES 0.00</h2>
+                </div>
+                <div class="mt-2 opacity-75 fs-7" id="lineCountDisplay">0 line(s)</div>
+                <hr class="border-white opacity-25 my-3" />
+                <button type="submit" class="btn btn-light text-primary fw-bold w-100 py-2 shadow-sm">
+                    <i class="bi bi-check-circle-fill me-1"></i> Save &amp; Create Purchase Order
+                </button>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="card-title fw-bold mb-0 text-dark"><i class="bi bi-list-check text-primary me-2"></i> Order Line Items</h5>
+                    <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" id="addPoLineBtn">
+                        <i class="bi bi-plus-lg"></i> Add Line Item
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th style="width: 38%;">Product (SKU)</th>
+                                    <th style="width: 14%;" class="text-center">UoM</th>
+                                    <th style="width: 16%;" class="text-end">Unit Price</th>
+                                    <th style="width: 14%;" class="text-center">Qty</th>
+                                    <th style="width: 14%;" class="text-end">Subtotal</th>
+                                    <th style="width: 4%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="poLinesBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const availableProducts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AvailableProducts));
+        const initialLines = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Lines));
+        let rowIdx = 0;
+
+        function addPoLineRow(line = {}) {
+            const idx = rowIdx++;
+            const tbody = document.getElementById('poLinesBody');
+
+            let options = '<option value="">-- Select Product --</option>';
+            availableProducts.forEach(p => {
+                const selected = p.ProductId === line.ProductId ? 'selected' : '';
+                options += `<option value="${p.ProductId}" data-price="${p.Price}" data-uom="${p.UnitOfMeasure || 'UN'}" data-wh="${p.WarehouseCode || 'STORE1'}" data-name="${p.ProductName}" ${selected}>[${p.ProductId}] ${p.ProductName} (Stock: ${p.StockQuantity})</option>`;
+            });
+
+            const tr = document.createElement('tr');
+            tr.id = `poRow_${idx}`;
+            tr.innerHTML = `
+                <input type="hidden" name="Lines.Index" value="${idx}" />
+                <input type="hidden" name="Lines[${idx}].ProductDescription" id="desc_${idx}" value="${line.ProductDescription || ''}" />
+                <input type="hidden" name="Lines[${idx}].WarehouseCode" id="wh_${idx}" value="${line.WarehouseCode || 'STORE1'}" />
+                <input type="hidden" name="Lines[${idx}].AccountCode" value="${line.AccountCode || '41000'}" />
+                <td>
+                    <select name="Lines[${idx}].ProductId" class="form-select form-select-sm po-product-select" data-row="${idx}" required>
+                        ${options}
+                    </select>
+                </td>
+                <td>
+                    <input type="text" name="Lines[${idx}].UnitOfMeasure" id="uom_${idx}" class="form-control form-control-sm text-center text-uppercase" value="${line.UnitOfMeasure || 'UN'}" />
+                </td>
+                <td>
+                    <input type="number" step="0.01" min="0" name="Lines[${idx}].UnitPrice" id="price_${idx}" class="form-control form-control-sm text-end po-calc" data-row="${idx}" value="${(line.UnitPrice ?? 0).toFixed(2)}" required />
+                </td>
+                <td>
+                    <input type="number" step="1" min="1" name="Lines[${idx}].Quantity" id="qty_${idx}" class="form-control form-control-sm text-center po-calc" data-row="${idx}" value="${line.Quantity || 10}" required />
+                </td>
+                <td class="text-end fw-bold" id="sub_${idx}">0.00</td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0 remove-po-row" data-row="${idx}">
+                        <i class="bi bi-x-circle-fill fs-5"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+
+            tr.querySelector('.po-product-select').addEventListener('change', function () {
+                const opt = this.options[this.selectedIndex];
+                if (opt && opt.value) {
+                    document.getElementById(`price_${idx}`).value = parseFloat(opt.dataset.price || 0).toFixed(2);
+                    document.getElementById(`uom_${idx}`).value = opt.dataset.uom || 'UN';
+                    document.getElementById(`wh_${idx}`).value = opt.dataset.wh || 'STORE1';
+                    document.getElementById(`desc_${idx}`).value = opt.dataset.name || '';
+                }
+                recalcPoTotals();
+            });
+
+            tr.querySelectorAll('.po-calc').forEach(inp => inp.addEventListener('input', recalcPoTotals));
+            tr.querySelector('.remove-po-row').addEventListener('click', function () {
+                tr.remove();
+                recalcPoTotals();
+            });
+
+            recalcPoTotals();
+        }
+
+        function recalcPoTotals() {
+            const currency = document.getElementById('currencySelect').value || 'KES';
+            const rows = document.querySelectorAll('#poLinesBody tr');
+            let total = 0;
+
+            rows.forEach(r => {
+                const idx = r.id.replace('poRow_', '');
+                const qty = parseFloat(document.getElementById(`qty_${idx}`)?.value || 0);
+                const price = parseFloat(document.getElementById(`price_${idx}`)?.value || 0);
+                const sub = qty * price;
+                total += sub;
+                const subEl = document.getElementById(`sub_${idx}`);
+                if (subEl) subEl.textContent = `${currency} ${sub.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            });
+
+            document.getElementById('grandTotalDisplay').textContent =
+                `${currency} ${total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('lineCountDisplay').textContent = `${rows.length} line item(s)`;
+        }
+
+        document.getElementById('addPoLineBtn').addEventListener('click', () => addPoLineRow());
+        document.getElementById('currencySelect').addEventListener('change', recalcPoTotals);
+
+        if (initialLines && initialLines.length > 0) {
+            initialLines.forEach(l => addPoLineRow(l));
+        } else {
+            addPoLineRow();
+        }
+    </script>
+}
