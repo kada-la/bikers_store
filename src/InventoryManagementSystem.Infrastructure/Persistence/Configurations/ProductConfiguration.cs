@@ -50,6 +50,14 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasDefaultValue(true)
             .IsRequired();
 
+        builder.Property(p => p.ReorderLevel)
+            .HasDefaultValue(10)
+            .IsRequired();
+
+        builder.Property(p => p.TargetStockLevel)
+            .HasDefaultValue(50)
+            .IsRequired();
+
         builder.Property(p => p.IsActive)
             .HasDefaultValue(true)
             .IsRequired();

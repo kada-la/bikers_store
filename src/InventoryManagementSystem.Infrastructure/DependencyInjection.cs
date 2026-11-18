@@ -36,6 +36,9 @@ public static class DependencyInjection
         services.AddHttpClient<IUnit4CatalogClient, InventoryManagementSystem.Infrastructure.ExternalServices.Unit4CatalogClient>(client =>
             client.Timeout = TimeSpan.FromSeconds(45));
 
+        services.AddHttpClient<IUnit4PurchasingClient, InventoryManagementSystem.Infrastructure.ExternalServices.Unit4PurchasingClient>(client =>
+            client.Timeout = TimeSpan.FromSeconds(45));
+
         return services;
     }
 }

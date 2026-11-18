@@ -19,6 +19,7 @@ public class UnitOfWork : IUnitOfWork
     private ISaleRepository? _sales;
     private IReportRepository? _reports;
     private ISupplierRepository? _suppliers;
+    private IPurchaseOrderRepository? _purchaseOrders;
 
     public UnitOfWork(SalesDbContext context)
     {
@@ -31,6 +32,7 @@ public class UnitOfWork : IUnitOfWork
     public ISaleRepository Sales => _sales ??= new SaleRepository(_context);
     public IReportRepository Reports => _reports ??= new ReportRepository(_context);
     public ISupplierRepository Suppliers => _suppliers ??= new SupplierRepository(_context);
+    public IPurchaseOrderRepository PurchaseOrders => _purchaseOrders ??= new PurchaseOrderRepository(_context);
 
     public async Task<int> CompleteAsync(CancellationToken cancellationToken = default)
     {

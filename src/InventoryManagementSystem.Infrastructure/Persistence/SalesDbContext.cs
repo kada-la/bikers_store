@@ -23,6 +23,10 @@ public partial class SalesDbContext : DbContext
 
     public virtual DbSet<Supplier> Suppliers => Set<Supplier>();
 
+    public virtual DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+
+    public virtual DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+
     public virtual DbSet<VwSalesSummary> VwSalesSummaries => Set<VwSalesSummary>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
