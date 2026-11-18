@@ -76,6 +76,8 @@ public class ProductService : IProductService
             UnitOfMeasure = product.UnitOfMeasure,
             WarehouseCode = product.WarehouseCode,
             IsStocked = product.IsStocked,
+            ReorderLevel = product.ReorderLevel,
+            TargetStockLevel = product.TargetStockLevel,
             IsActive = product.IsActive,
             LastSyncedAtUtc = product.LastSyncedAtUtc,
             TotalSoldUnits = totalSold,
@@ -117,6 +119,8 @@ public class ProductService : IProductService
             UnitOfMeasure = product.UnitOfMeasure,
             WarehouseCode = product.WarehouseCode,
             IsStocked = product.IsStocked,
+            ReorderLevel = product.ReorderLevel,
+            TargetStockLevel = product.TargetStockLevel,
             IsActive = product.IsActive,
             LastSyncedAtUtc = product.LastSyncedAtUtc,
             AvailableCategories = categoryDtos,
@@ -211,6 +215,8 @@ public class ProductService : IProductService
             UnitOfMeasure = string.IsNullOrWhiteSpace(model.UnitOfMeasure) ? "UN" : model.UnitOfMeasure.Trim().ToUpperInvariant(),
             WarehouseCode = string.IsNullOrWhiteSpace(model.WarehouseCode) ? null : model.WarehouseCode.Trim().ToUpperInvariant(),
             IsStocked = model.IsStocked,
+            ReorderLevel = model.ReorderLevel,
+            TargetStockLevel = model.TargetStockLevel,
             IsActive = model.IsActive
         };
 
@@ -260,6 +266,8 @@ public class ProductService : IProductService
         product.UnitOfMeasure = string.IsNullOrWhiteSpace(model.UnitOfMeasure) ? null : model.UnitOfMeasure.Trim().ToUpperInvariant();
         product.WarehouseCode = string.IsNullOrWhiteSpace(model.WarehouseCode) ? null : model.WarehouseCode.Trim().ToUpperInvariant();
         product.IsStocked = model.IsStocked;
+        product.ReorderLevel = model.ReorderLevel;
+        product.TargetStockLevel = model.TargetStockLevel;
         product.IsActive = model.IsActive;
 
         _unitOfWork.Products.Update(product);
@@ -489,6 +497,12 @@ public class ProductService : IProductService
                 var name = Truncate(string.IsNullOrWhiteSpace(erp.ProductDescription) ? code : erp.ProductDescription.Trim(), 200);
                 var desc = BuildProductDescription(erp);
                 var isActive = string.IsNullOrWhiteSpace(erp.Status) || string.Equals(erp.Status.Trim(), "N", StringComparison.OrdinalIgnoreCase);
+                var erpReorder = erp.PurchaseInformation?.OrderPoint is > 0
+                    ? Convert.ToInt32(Math.Round(erp.PurchaseInformation.OrderPoint.Value, MidpointRounding.AwayFromZero))
+                    : (int?)null;
+                var erpTarget = erp.PurchaseInformation?.MaxStockLevel is > 0
+                    ? Convert.ToInt32(Math.Round(erp.PurchaseInformation.MaxStockLevel.Value, MidpointRounding.AwayFromZero))
+                    : (int?)null;
 
                 if (existingProd != null)
                 {
@@ -502,6 +516,8 @@ public class ProductService : IProductService
                     existingProd.UnitOfMeasure = uom;
                     existingProd.WarehouseCode = warehouse;
                     existingProd.IsStocked = isStocked;
+                    if (erpReorder.HasValue) existingProd.ReorderLevel = erpReorder.Value;
+                    if (erpTarget.HasValue) existingProd.TargetStockLevel = Math.Max(erpTarget.Value, existingProd.ReorderLevel + 1);
                     existingProd.IsActive = isActive;
                     existingProd.LastSyncedAtUtc = now;
 
@@ -510,6 +526,8 @@ public class ProductService : IProductService
                 }
                 else
                 {
+                    var reorder = erpReorder ?? 10;
+                    var target = Math.Max(erpTarget ?? 50, reorder + 1);
                     var createdProd = new Product
                     {
                         ProductId = code,
@@ -523,6 +541,8 @@ public class ProductService : IProductService
                         UnitOfMeasure = uom,
                         WarehouseCode = warehouse,
                         IsStocked = isStocked,
+                        ReorderLevel = reorder,
+                        TargetStockLevel = target,
                         IsActive = isActive,
                         LastSyncedAtUtc = now
                     };
@@ -631,6 +651,12 @@ public class ProductService : IProductService
             var name = Truncate(string.IsNullOrWhiteSpace(erp.ProductDescription) ? normalizedId : erp.ProductDescription.Trim(), 200);
             var desc = BuildProductDescription(erp);
             var isActive = string.IsNullOrWhiteSpace(erp.Status) || string.Equals(erp.Status.Trim(), "N", StringComparison.OrdinalIgnoreCase);
+            var erpReorder = erp.PurchaseInformation?.OrderPoint is > 0
+                ? Convert.ToInt32(Math.Round(erp.PurchaseInformation.OrderPoint.Value, MidpointRounding.AwayFromZero))
+                : (int?)null;
+            var erpTarget = erp.PurchaseInformation?.MaxStockLevel is > 0
+                ? Convert.ToInt32(Math.Round(erp.PurchaseInformation.MaxStockLevel.Value, MidpointRounding.AwayFromZero))
+                : (int?)null;
 
             if (existing != null)
             {
@@ -644,6 +670,8 @@ public class ProductService : IProductService
                 existing.UnitOfMeasure = uom;
                 existing.WarehouseCode = string.IsNullOrWhiteSpace(warehouse) ? null : Truncate(warehouse, 50);
                 existing.IsStocked = erp.InventoryInformation?.IsStocked ?? (stockAgg != null);
+                if (erpReorder.HasValue) existing.ReorderLevel = erpReorder.Value;
+                if (erpTarget.HasValue) existing.TargetStockLevel = Math.Max(erpTarget.Value, existing.ReorderLevel + 1);
                 existing.IsActive = isActive;
                 existing.LastSyncedAtUtc = now;
 
@@ -651,6 +679,8 @@ public class ProductService : IProductService
             }
             else
             {
+                var reorder = erpReorder ?? 10;
+                var target = Math.Max(erpTarget ?? 50, reorder + 1);
                 await _unitOfWork.Products.AddAsync(new Product
                 {
                     ProductId = Truncate(normalizedId, 50),
@@ -664,6 +694,8 @@ public class ProductService : IProductService
                     UnitOfMeasure = uom,
                     WarehouseCode = string.IsNullOrWhiteSpace(warehouse) ? null : Truncate(warehouse, 50),
                     IsStocked = erp.InventoryInformation?.IsStocked ?? (stockAgg != null),
+                    ReorderLevel = reorder,
+                    TargetStockLevel = target,
                     IsActive = isActive,
                     LastSyncedAtUtc = now
                 });
@@ -867,6 +899,8 @@ public class ProductService : IProductService
         UnitOfMeasure = p.UnitOfMeasure,
         WarehouseCode = p.WarehouseCode,
         IsStocked = p.IsStocked,
+        ReorderLevel = p.ReorderLevel,
+        TargetStockLevel = p.TargetStockLevel,
         IsActive = p.IsActive,
         LastSyncedAtUtc = p.LastSyncedAtUtc
     };

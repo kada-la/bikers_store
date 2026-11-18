@@ -19,6 +19,9 @@ public class ProductListDto
     public string? UnitOfMeasure { get; set; }
     public string? WarehouseCode { get; set; }
     public bool IsStocked { get; set; }
+    public int ReorderLevel { get; set; } = 10;
+    public int TargetStockLevel { get; set; } = 50;
+    public bool IsLowStock => IsStocked && AvailableQuantity <= ReorderLevel;
     public bool IsActive { get; set; }
     public DateTime? LastSyncedAtUtc { get; set; }
 }
@@ -59,6 +62,12 @@ public class ProductCreateDto
     public string? WarehouseCode { get; set; } = "STORE1";
 
     public bool IsStocked { get; set; } = true;
+
+    [Range(0, 100000, ErrorMessage = "Reorder level must be zero or positive.")]
+    public int ReorderLevel { get; set; } = 10;
+
+    [Range(1, 100000, ErrorMessage = "Target stock level must be at least 1.")]
+    public int TargetStockLevel { get; set; } = 50;
 
     public bool IsActive { get; set; } = true;
 
@@ -103,6 +112,12 @@ public class ProductEditDto
 
     public bool IsStocked { get; set; } = true;
 
+    [Range(0, 100000, ErrorMessage = "Reorder level must be zero or positive.")]
+    public int ReorderLevel { get; set; } = 10;
+
+    [Range(1, 100000, ErrorMessage = "Target stock level must be at least 1.")]
+    public int TargetStockLevel { get; set; } = 50;
+
     public bool IsActive { get; set; }
     public DateTime? LastSyncedAtUtc { get; set; }
 
@@ -126,6 +141,9 @@ public class ProductDetailsDto
     public string? UnitOfMeasure { get; set; }
     public string? WarehouseCode { get; set; }
     public bool IsStocked { get; set; }
+    public int ReorderLevel { get; set; } = 10;
+    public int TargetStockLevel { get; set; } = 50;
+    public bool IsLowStock => IsStocked && AvailableQuantity <= ReorderLevel;
     public bool IsActive { get; set; }
     public DateTime? LastSyncedAtUtc { get; set; }
     public int TotalSoldUnits { get; set; }

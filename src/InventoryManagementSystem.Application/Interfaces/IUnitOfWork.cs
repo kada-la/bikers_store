@@ -12,6 +12,7 @@ public interface IUnitOfWork : IDisposable
 	ISaleRepository Sales { get; }
 	IReportRepository Reports { get; }
 	ISupplierRepository Suppliers { get; }
+	IPurchaseOrderRepository PurchaseOrders { get; }
 
 	Task<int> CompleteAsync(CancellationToken cancellationToken = default);
 	Task BeginTransactionAsync();

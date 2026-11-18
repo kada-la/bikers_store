@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddScoped<ISaleService, SaleService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
         services.AddScoped<IUnit4SessionContext, InventoryManagementSystem.Application.Common.Unit4SessionContext>();
         services.AddScoped<IUnit4AuthService, Unit4AuthService>();
 

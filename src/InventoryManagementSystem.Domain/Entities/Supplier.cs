@@ -32,4 +32,6 @@ public partial class Supplier
     public bool IsActive => string.Equals(Status, "N", StringComparison.OrdinalIgnoreCase);
 
     public virtual ICollection<Product> Products { get; set; } = new List<Product>();
+
+    public virtual ICollection<PurchaseOrder> PurchaseOrders { get; set; } = new List<PurchaseOrder>();
 }

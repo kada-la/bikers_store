@@ -25,6 +25,10 @@ public partial class Product
 
     public bool IsStocked { get; set; } = true;
 
+    public int ReorderLevel { get; set; } = 10;
+
+    public int TargetStockLevel { get; set; } = 50;
+
     public bool IsActive { get; set; }
 
     public string? SupplierId { get; set; }
@@ -38,4 +42,6 @@ public partial class Product
     public virtual Supplier? Supplier { get; set; }
 
     public virtual ICollection<SaleItem> SaleItems { get; set; } = new List<SaleItem>();
+
+    public virtual ICollection<PurchaseOrderLine> PurchaseOrderLines { get; set; } = new List<PurchaseOrderLine>();
 }
