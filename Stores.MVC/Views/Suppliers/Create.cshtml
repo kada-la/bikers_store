@@ -1,8 +1,8 @@
 @model CreateSupplierDto
 @{
     ViewData["Title"] = "Add Supplier";
-    var supplierGroups = ViewBag.SupplierGroups as IReadOnlyList<InventoryManagementSystem.Application.Common.CodeDescriptionOption>
-        ?? Array.Empty<InventoryManagementSystem.Application.Common.CodeDescriptionOption>();
+    var supplierGroups = ViewBag.SupplierGroups as IReadOnlyList<CodeDescriptionOption>
+        ?? Array.Empty<CodeDescriptionOption>();
 }
 
 <div class="page-header d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
@@ -76,7 +76,7 @@
                         <div class="col-12 col-md-6">
                             <label asp-for="PaymentMethod" class="form-label fw-semibold">Payment Method <span class="text-danger">*</span></label>
                             <select asp-for="PaymentMethod" class="form-select">
-                                @foreach (var method in InventoryManagementSystem.Application.Common.SupplierReferenceData.PaymentMethods)
+                                @foreach (var method in SupplierReferenceData.PaymentMethods)
                                 {
                                     <option value="@method.Code">@method.DisplayText</option>
                                 }

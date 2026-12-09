@@ -155,8 +155,8 @@ else
             using var response = await Http.GetAsync($"api/products/{Uri.EscapeDataString(Id)}/edit");
             if (!response.IsSuccessStatusCode)
             {
-                if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
-                    errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                if (response.StatusCode != HttpStatusCode.NotFound)
+                    errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             formModel = await response.Content.ReadFromJsonAsync<ProductEditDto>();
@@ -173,7 +173,7 @@ else
         try
         {
             using var response = await Http.PutAsJsonAsync($"api/products/{Uri.EscapeDataString(Id)}", formModel);
-            if (!response.IsSuccessStatusCode){errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response); return;}
+            if (!response.IsSuccessStatusCode){errorMessage = await ApiErrorMessage.ReadAsync(response); return;}
             Navigation.NavigateTo($"/products/details/{Uri.EscapeDataString(Id)}");
         }
         catch(HttpRequestException ex){errorMessage = $"Could not update product: {ex.Message}";}
@@ -197,14 +197,14 @@ else
         {
             var targetId = importSupplierId.Trim();
             using var response = await Http.GetAsync($"api/suppliers/{Uri.EscapeDataString(targetId)}?fromErp=true");
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 importError = $"Supplier with ID '{targetId}' was not found in Unit4 ERP.";
                 return;
             }
             if (!response.IsSuccessStatusCode)
             {
-                importError = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                importError = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
 

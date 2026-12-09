@@ -102,14 +102,14 @@ else
         try
         {
             using var response = await Http.GetAsync($"api/categories/{Uri.EscapeDataString(Id)}");
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 Navigation.NavigateTo("/categories?error=Category%20not%20found.");
                 return;
             }
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             formModel = await response.Content.ReadFromJsonAsync<CategoryEditDto>();
@@ -134,7 +134,7 @@ else
             using var response = await Http.PutAsJsonAsync($"api/categories/{Uri.EscapeDataString(Id)}", formModel);
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
 

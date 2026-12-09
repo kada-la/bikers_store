@@ -1,4 +1,4 @@
-﻿@page "/suppliers/close/{Id}"
+@page "/suppliers/close/{Id}"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
@@ -124,8 +124,8 @@
             using var response = await Http.GetAsync($"api/suppliers/{Uri.EscapeDataString(Id)}");
             if (!response.IsSuccessStatusCode)
             {
-                if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
-                    errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                if (response.StatusCode != HttpStatusCode.NotFound)
+                    errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             supplier = await response.Content.ReadFromJsonAsync<SupplierDetailsDto>();
@@ -149,7 +149,7 @@
             using var response = await Http.DeleteAsync($"api/suppliers/{Uri.EscapeDataString(Id)}");
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             Navigation.NavigateTo("/suppliers");

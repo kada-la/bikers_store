@@ -139,8 +139,8 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        const availableProducts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AvailableProducts));
-        const initialLines = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Lines));
+        const availableProducts = @Html.Raw(JsonSerializer.Serialize(Model.AvailableProducts));
+        const initialLines = @Html.Raw(JsonSerializer.Serialize(Model.Lines));
         let rowIdx = 0;
 
         function addPoLineRow(line = {}) {

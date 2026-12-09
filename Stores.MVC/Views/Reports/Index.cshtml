@@ -180,8 +180,8 @@
 @section Scripts {
 <script>
     // Category Bar Chart
-    const catNames = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.CategoryName)));
-    const catTotals = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.TotalRevenue)));
+    const catNames = @Html.Raw(JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.CategoryName)));
+    const catTotals = @Html.Raw(JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.TotalRevenue)));
 
     const catCtx = document.getElementById('categoryBarChart').getContext('2d');
     new Chart(catCtx, {
@@ -211,8 +211,8 @@
     });
 
     // Top Customers Bar Chart
-    const custNames = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopCustomers.Select(c => c.CustomerName)));
-    const custTotals = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopCustomers.Select(c => c.TotalSpend)));
+    const custNames = @Html.Raw(JsonSerializer.Serialize(Model.TopCustomers.Select(c => c.CustomerName)));
+    const custTotals = @Html.Raw(JsonSerializer.Serialize(Model.TopCustomers.Select(c => c.TotalSpend)));
 
     const custCtx = document.getElementById('topCustomersBarChart').getContext('2d');
     new Chart(custCtx, {

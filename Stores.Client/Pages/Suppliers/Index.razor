@@ -1,4 +1,4 @@
-﻿@page "/suppliers"
+@page "/suppliers"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
@@ -353,7 +353,7 @@
             using var response = await Http.GetAsync(endpoint);
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             suppliers = await response.Content.ReadFromJsonAsync<List<SupplierListDto>>() ?? [];
@@ -397,7 +397,7 @@
             var targetId = importSupplierId.Trim();
             using var response = await Http.GetAsync($"api/suppliers/{Uri.EscapeDataString(targetId)}?fromErp=true");
 
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 importError = $"Supplier with ID '{targetId}' was not found in Unit4 ERP.";
                 return;
@@ -405,7 +405,7 @@
 
             if (!response.IsSuccessStatusCode)
             {
-                importError = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                importError = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
 

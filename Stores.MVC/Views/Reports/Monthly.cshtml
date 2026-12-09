@@ -48,8 +48,8 @@
 
 @section Scripts {
 <script>
-    const mLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(m => m.MonthName)));
-    const mRevenues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Select(m => m.TotalRevenue)));
+    const mLabels = @Html.Raw(JsonSerializer.Serialize(Model.Select(m => m.MonthName)));
+    const mRevenues = @Html.Raw(JsonSerializer.Serialize(Model.Select(m => m.TotalRevenue)));
 
     const mCtx = document.getElementById('monthlyChart').getContext('2d');
     new Chart(mCtx, {

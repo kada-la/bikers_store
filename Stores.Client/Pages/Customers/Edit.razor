@@ -1,4 +1,4 @@
-﻿@page "/customers/edit/{Id:int}"
+@page "/customers/edit/{Id:int}"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 @inject NavigationManager Navigation
@@ -131,14 +131,14 @@ else
         try
         {
             using var response = await Http.GetAsync($"api/customers/{Id}/edit");
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 Navigation.NavigateTo("/customers?error=Customer%20not%20found.");
                 return;
             }
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             model = await response.Content.ReadFromJsonAsync<CustomerEditDto>() ?? throw new InvalidOperationException("Customer response was empty.");
@@ -163,7 +163,7 @@ else
             using var response = await Http.PutAsJsonAsync($"api/customers/{Id}", model);
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             var message = $"Customer '{model.FirstName} {model.LastName}' updated successfully!";

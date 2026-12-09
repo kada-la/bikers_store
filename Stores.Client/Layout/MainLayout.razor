@@ -1,6 +1,6 @@
 @inherits LayoutComponentBase
 @implements IDisposable
-@inject Stores.Client.Services.AuthService Auth
+@inject AuthService Auth
 @inject NavigationManager Navigation
 
 @if (IsLoginPage)
@@ -159,7 +159,7 @@ else
         StateHasChanged();
     }
 
-    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         EnforceAuthGate();
         StateHasChanged();

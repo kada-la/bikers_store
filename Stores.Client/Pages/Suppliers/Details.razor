@@ -349,8 +349,8 @@ else
             using var response = await Http.GetAsync($"api/suppliers/{Uri.EscapeDataString(Id)}{query}");
             if (!response.IsSuccessStatusCode)
             {
-                if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
-                    errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                if (response.StatusCode != HttpStatusCode.NotFound)
+                    errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             supplier = await response.Content.ReadFromJsonAsync<SupplierDetailsDto>();
@@ -404,7 +404,7 @@ else
             using var response = await Http.PostAsync($"api/suppliers/{Uri.EscapeDataString(supplier.SupplierId)}/products/{Uri.EscapeDataString(selectedProductId)}", null);
             if (!response.IsSuccessStatusCode)
             {
-                assignError = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                assignError = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
 
@@ -430,7 +430,7 @@ else
             using var response = await Http.DeleteAsync($"api/suppliers/{Uri.EscapeDataString(supplier.SupplierId)}/products/{Uri.EscapeDataString(productId)}");
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
 

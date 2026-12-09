@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using InventoryManagementSystem.Application.Common;
 using InventoryManagementSystem.Application.Interfaces;
+using InventoryManagementSystem.Infrastructure.ExternalServices;
 using InventoryManagementSystem.Infrastructure.Persistence;
 
 namespace InventoryManagementSystem.Infrastructure;
@@ -30,13 +31,13 @@ public static class DependencyInjection
             configuration.GetSection(Unit4Settings.SectionName));
         services.AddSingleton(sp => sp.GetRequiredService<IOptions<Unit4Settings>>().Value);
 
-        services.AddHttpClient<IUnit4SupplierClient, InventoryManagementSystem.Infrastructure.ExternalServices.Unit4SupplierClient>(client =>
+        services.AddHttpClient<IUnit4SupplierClient, Unit4SupplierClient>(client =>
             client.Timeout = TimeSpan.FromSeconds(30));
 
-        services.AddHttpClient<IUnit4CatalogClient, InventoryManagementSystem.Infrastructure.ExternalServices.Unit4CatalogClient>(client =>
+        services.AddHttpClient<IUnit4CatalogClient, Unit4CatalogClient>(client =>
             client.Timeout = TimeSpan.FromSeconds(45));
 
-        services.AddHttpClient<IUnit4PurchasingClient, InventoryManagementSystem.Infrastructure.ExternalServices.Unit4PurchasingClient>(client =>
+        services.AddHttpClient<IUnit4PurchasingClient, Unit4PurchasingClient>(client =>
             client.Timeout = TimeSpan.FromSeconds(45));
 
         return services;

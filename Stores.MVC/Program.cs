@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.RateLimiting;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using InventoryManagementSystem.Infrastructure;
 using InventoryManagementSystem.Application.Interfaces;
 using InventoryManagementSystem.Application;
+using Stores.MVC.Services;
 
 // 1. Load environment variables from .env file (traversing parent directories if needed)
 Env.TraversePath().Load();
@@ -70,7 +71,7 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApplicationServices();
 
 // Override IUnit4SessionContext to be dynamically bound to HttpContext Session & User Claims in MVC
-builder.Services.AddScoped<IUnit4SessionContext, Stores.MVC.Services.MvcUnit4SessionContext>();
+builder.Services.AddScoped<IUnit4SessionContext, MvcUnit4SessionContext>();
 
 // Add services to the container with global authentication & anti-forgery requirements
 builder.Services.AddControllersWithViews(options =>

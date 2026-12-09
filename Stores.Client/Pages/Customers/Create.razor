@@ -1,4 +1,4 @@
-﻿@page "/customers/create"
+@page "/customers/create"
 @page "/customers/new"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
@@ -122,7 +122,7 @@
             using var response = await Http.PostAsJsonAsync("api/customers", model);
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             var message = $"Customer '{model.FirstName} {model.LastName}' registered successfully!";

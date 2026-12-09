@@ -1,4 +1,4 @@
-﻿@page "/sales/details/{Id:int}"
+@page "/sales/details/{Id:int}"
 @inject HttpClient Http
 @inject NavigationManager NavManager
 @inject IJSRuntime JSRuntime
@@ -179,7 +179,7 @@ else
             {
                 sale = await response.Content.ReadFromJsonAsync<SaleDetailsDto>();
             }
-            else if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
+            else if (response.StatusCode != HttpStatusCode.NotFound)
             {
                 errorMessage = $"Failed to load invoice ({(int)response.StatusCode}).";
             }

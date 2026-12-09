@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+using InventoryManagementSystem.Application.Common;
 using InventoryManagementSystem.Application.Interfaces;
 using InventoryManagementSystem.Application.Services;
 
@@ -15,7 +16,7 @@ public static class DependencyInjection
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<ISupplierService, SupplierService>();
         services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
-        services.AddScoped<IUnit4SessionContext, InventoryManagementSystem.Application.Common.Unit4SessionContext>();
+        services.AddScoped<IUnit4SessionContext, Unit4SessionContext>();
         services.AddScoped<IUnit4AuthService, Unit4AuthService>();
 
         return services;

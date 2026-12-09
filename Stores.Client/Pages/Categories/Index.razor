@@ -99,7 +99,7 @@
             var query = $"?includeInactive={filters.IncludeInactive}";
             if (!string.IsNullOrWhiteSpace(filters.SearchTerm)) query += $"&searchTerm={Uri.EscapeDataString(filters.SearchTerm)}";
             using var response = await Http.GetAsync($"api/categories{query}");
-            if (!response.IsSuccessStatusCode) { errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response); return; }
+            if (!response.IsSuccessStatusCode) { errorMessage = await ApiErrorMessage.ReadAsync(response); return; }
             categories = await response.Content.ReadFromJsonAsync<List<CategoryListDto>>() ?? [];
         }
         catch (Exception ex) { errorMessage = $"Could not load categories: {ex.Message}"; }
@@ -116,10 +116,10 @@
             using var response = await Http.PostAsync("api/categories/sync", null);
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
-            var payload = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            var payload = await response.Content.ReadFromJsonAsync<JsonElement>();
             successMessage = payload.TryGetProperty("message", out var msg) ? msg.GetString() : "Categories synchronized from Unit4 ERP.";
             await LoadCategories();
         }
@@ -141,7 +141,7 @@
         try
         {
             using var response = await Http.PostAsync($"api/categories/{Uri.EscapeDataString(id)}/reactivate", null);
-            if (!response.IsSuccessStatusCode) { errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response); return; }
+            if (!response.IsSuccessStatusCode) { errorMessage = await ApiErrorMessage.ReadAsync(response); return; }
             successMessage = "Category reactivated successfully!";
             await LoadCategories();
         }

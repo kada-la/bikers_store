@@ -1,4 +1,4 @@
-﻿@page "/customers"
+@page "/customers"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
 
@@ -169,7 +169,7 @@
             using var response = await Http.GetAsync(endpoint);
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             customers = await response.Content.ReadFromJsonAsync<List<CustomerListDto>>() ?? [];

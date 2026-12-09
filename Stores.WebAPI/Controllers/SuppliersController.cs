@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using InventoryManagementSystem.Application.Common;
 using InventoryManagementSystem.Application.DTOs;
 using InventoryManagementSystem.Application.Interfaces;
+using InventoryManagementSystem.Domain.Common;
 
 namespace Stores.WebAPI.Controllers;
 
@@ -216,7 +217,7 @@ public class SuppliersController : ControllerBase
         return NoContent();
     }
 
-    private static int GetUpstreamFailureStatusCode(InventoryManagementSystem.Domain.Common.Result result) =>
+    private static int GetUpstreamFailureStatusCode(Result result) =>
         result.ErrorCode switch
         {
             "timeout" => StatusCodes.Status504GatewayTimeout,

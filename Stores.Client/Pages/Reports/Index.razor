@@ -1,4 +1,4 @@
-﻿@page "/reports"
+@page "/reports"
 @page "/reports/{Tab}"
 @using InventoryManagementSystem.Application.DTOs
 @inject HttpClient Http
@@ -509,7 +509,7 @@ else if (report is not null)
             using var response = await Http.GetAsync("api/reports");
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             report = await response.Content.ReadFromJsonAsync<ReportsHubDto>() ?? throw new InvalidOperationException("Reports response was empty.");

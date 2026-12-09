@@ -1,4 +1,4 @@
-﻿@page "/sales/delete/{Id:int}"
+@page "/sales/delete/{Id:int}"
 @inject NavigationManager NavManager
 @inject HttpClient Http
 @using InventoryManagementSystem.Application.DTOs
@@ -109,7 +109,7 @@
             {
                 sale = await response.Content.ReadFromJsonAsync<SaleDetailsDto>();
             }
-            else if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
+            else if (response.StatusCode != HttpStatusCode.NotFound)
             {
                 errorMessage = $"Failed to load sale ({(int)response.StatusCode}).";
             }
@@ -159,7 +159,7 @@
 
             using var doc = System.Text.Json.JsonDocument.Parse(body);
             if (doc.RootElement.TryGetProperty("message", out var msg)
-                && msg.ValueKind == System.Text.Json.JsonValueKind.String)
+                && msg.ValueKind == JsonValueKind.String)
                 return msg.GetString()!;
 
             return $"Request failed ({(int)response.StatusCode}).";

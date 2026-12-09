@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -39,7 +41,7 @@ public class Unit4SupplierClient : IUnit4SupplierClient
         {
             PropertyNameCaseInsensitive = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
 
         if (!string.IsNullOrWhiteSpace(_settings.BaseUrl))
@@ -128,8 +130,8 @@ public class Unit4SupplierClient : IUnit4SupplierClient
             _logger.LogInformation("Testing Unit4 credentials for user '{User}' in client '{Client}'", username, effectiveClient);
             using var response = await _httpClient.SendAsync(request, cancellationToken);
 
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
-                response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            if (response.StatusCode == HttpStatusCode.Unauthorized ||
+                response.StatusCode == HttpStatusCode.Forbidden)
             {
                 return Result<bool>.Failure("Invalid Unit4 username, password, or client company code.");
             }
@@ -228,7 +230,7 @@ public class Unit4SupplierClient : IUnit4SupplierClient
                     : Result.Failure<Unit4SupplierDto>("Failed to deserialize Unit4 ERP supplier response.");
             }
 
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            if (response.StatusCode == HttpStatusCode.NotFound)
             {
                 return Result<Unit4SupplierDto>.Failure($"Supplier '{supplierId}' not found in Unit4 ERP.", "not_found");
             }

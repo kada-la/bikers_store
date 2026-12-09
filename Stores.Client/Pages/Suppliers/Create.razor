@@ -1,4 +1,4 @@
-﻿@page "/suppliers/new"
+@page "/suppliers/new"
 @using InventoryManagementSystem.Application.DTOs
 @using InventoryManagementSystem.Application.Common
 @inject HttpClient Http
@@ -171,7 +171,7 @@
             using var response = await Http.GetAsync("api/suppliers/groups");
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
 
@@ -202,7 +202,7 @@
             using var response = await Http.PostAsJsonAsync("api/suppliers", formModel);
             if (!response.IsSuccessStatusCode)
             {
-                errorMessage = await Stores.Client.Services.ApiErrorMessage.ReadAsync(response);
+                errorMessage = await ApiErrorMessage.ReadAsync(response);
                 return;
             }
             Navigation.NavigateTo("/suppliers");

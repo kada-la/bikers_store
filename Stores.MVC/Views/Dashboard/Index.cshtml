@@ -228,8 +228,8 @@
 @section Scripts {
     <script>
         // 1. Daily Sales Line Chart
-        const dailyLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailySalesTrends.Select(d => d.Date.ToString("MMM dd"))));
-        const dailyRevenues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailySalesTrends.Select(d => d.TotalRevenue)));
+        const dailyLabels = @Html.Raw(JsonSerializer.Serialize(Model.DailySalesTrends.Select(d => d.Date.ToString("MMM dd"))));
+        const dailyRevenues = @Html.Raw(JsonSerializer.Serialize(Model.DailySalesTrends.Select(d => d.TotalRevenue)));
 
         const dailyCtx = document.getElementById('dailySalesChart').getContext('2d');
         new Chart(dailyCtx, {
@@ -270,8 +270,8 @@
         });
 
         // 2. Category Donut Chart
-        const catLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.CategoryName)));
-        const catRevenues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.TotalRevenue)));
+        const catLabels = @Html.Raw(JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.CategoryName)));
+        const catRevenues = @Html.Raw(JsonSerializer.Serialize(Model.CategoryRevenues.Select(c => c.TotalRevenue)));
 
         const catCtx = document.getElementById('categoryDonutChart').getContext('2d');
         new Chart(catCtx, {

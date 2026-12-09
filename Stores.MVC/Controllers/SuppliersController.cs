@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using InventoryManagementSystem.Application.Common;
 using InventoryManagementSystem.Application.DTOs;
 using InventoryManagementSystem.Application.Interfaces;
 
@@ -208,7 +209,7 @@ public class SuppliersController : Controller
         }
         else
         {
-            ViewBag.SupplierGroups = Array.Empty<InventoryManagementSystem.Application.Common.CodeDescriptionOption>();
+            ViewBag.SupplierGroups = Array.Empty<CodeDescriptionOption>();
             TempData["Error"] = $"Could not load supplier groups from Unit4 ERP: {groupsResult.ErrorMessage}";
         }
     }
